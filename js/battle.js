@@ -305,7 +305,7 @@ const Bat = {
   boss(r) {
     const E = F.enemy(r, 14, true, 'boss');
     const left = 3 - (S.farm.b ? S.farm.b[r] || 0 : 0);
-    this.startTB({ name: D.BOSS[r], kind: D.REG[r].beasts[0], hp: E.hp * 1.5, atk: E.atk * 1.2, scale: 2.4, boss: 1, r,
+    this.startTB({ name: D.BOSS[r], kind: Art.pic('b_boss' + r) ? 'boss' + r : D.REG[r].beasts[0], hp: E.hp * 1.5, atk: E.atk * 1.2, scale: 2.4, boss: 1, r,
       onEnd: (win) => {
         if (!S.farm.b) S.farm.b = [0, 0, 0, 0, 0, 0, 0, 0, 0];
         if (!win) { S.injury = Math.max(S.injury, 900); log('不敵' + D.BOSS[r] + '，負傷而退。', 'bad'); return; }

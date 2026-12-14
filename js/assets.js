@@ -12,6 +12,9 @@ const ASSETS = {
   b_wolf: 'img/b_wolf.webp', b_boar: 'img/b_boar.webp', b_bird: 'img/b_bird.webp', b_snake: 'img/b_snake.webp',
   b_spider: 'img/b_spider.webp', b_toad: 'img/b_toad.webp', b_bear: 'img/b_bear.webp',
   b_lizard: 'img/b_lizard.webp', b_golem: 'img/b_golem.webp', b_demon: 'img/b_demon.webp',
+  b_boss0: 'img/boss0.webp', b_boss1: 'img/boss1.webp', b_boss2: 'img/boss2.webp', b_boss3: 'img/boss3.webp', b_boss4: 'img/boss4.webp',
+  b_boss5: 'img/boss5.webp', b_boss6: 'img/boss6.webp', b_boss7: 'img/boss7.webp', b_boss8: 'img/boss8.webp', b_giant: 'img/giant.webp',
+  p_pine: 'img/p_pine.webp', p_rock: 'img/p_rock.webp', p_grass: 'img/p_grass.webp',
   reg5: 'img/reg5.webp', reg6: 'img/reg6.webp', reg7: 'img/reg7.webp', reg8: 'img/reg8.webp',
 };
 window.ASSETS = ASSETS;
@@ -44,7 +47,16 @@ Art.pic = k => { const u = ASSETS[k]; if (!u) return null; let p = Art.pics[k]; 
     g.restore();
   };
   /* 戰鬥妖獸：彩繪圖＋程序動作。h＝圖高（以 s 為單位），face＝原圖朝向（-1 朝左），fly＝浮空 */
-  const BS = { wolf: { h: 36 }, boar: { h: 36 }, bird: { h: 40, fly: 1 }, snake: { h: 30 }, spider: { h: 30 }, toad: { h: 31 }, bear: { h: 44 }, lizard: { h: 28 }, golem: { h: 50 }, demon: { h: 44 } };
+  const BS = { wolf: { h: 36 }, boar: { h: 36 }, bird: { h: 40, fly: 1 }, snake: { h: 30 }, spider: { h: 30 }, toad: { h: 31 }, bear: { h: 44 }, lizard: { h: 28 }, golem: { h: 50 }, demon: { h: 44 },
+    giant: { h: 78 }, boss0: { h: 44 }, boss1: { h: 50 }, boss2: { h: 52 }, boss3: { h: 46 }, boss4: { h: 54 }, boss5: { h: 40 }, boss6: { h: 54 }, boss7: { h: 54 }, boss8: { h: 58 } };
+  /* 地物：有圖就用彩繪圖（h＝圖高，以 s 為單位），沒有就用程式畫 */
+  const PS = { pine: 115, rock: 34, grass: 22 }, p0 = Art.prop;
+  Art.prop = function (g, k, x, y, s, R, t, v = .5) {
+    const im = PS[k] && Art.pic('p_' + k); if (!im) return p0.call(Art, g, k, x, y, s, R, t, v);
+    const H = PS[k] * (.85 + v * .3) * s, W = H * im.width / im.height;
+    g.save(); g.translate(x, y); g.fillStyle = 'rgba(20,20,20,.16)'; g.beginPath(); g.ellipse(0, 0, W * .38, Math.max(3, H * .06), 0, 0, 7); g.fill();
+    if (k === 'grass') g.rotate(Math.sin(t * 1.3 + v * 9) * .03); if (v > .5) g.scale(-1, 1); g.drawImage(im, -W / 2, -H * .97, W, H); g.restore();
+  };
   const b0 = Art.beast;
   Art.beast = function (g, kind, x, y, s, dir, st = {}, col, elite) {
     const cfg = !col && BS[kind], im = cfg && Art.pic('b_' + kind);
