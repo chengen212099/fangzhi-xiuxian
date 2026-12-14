@@ -171,6 +171,7 @@ const UI = {
   },
   render() {
     if (UI.down) return;
+    { const a = document.activeElement; if (a && a.matches && a.matches('main select, main textarea')) return; } // 選單或輸入框開著時不重繪，否則會被關掉
     $('tabs').innerHTML = UI.tabs.map(([k, n]) => `<button class="${k === UI.tab ? 'on' : ''}" data-a="tab" data-x="${k}" aria-label="${n}"><i aria-hidden="true">${UI.kanji[k] || n[0]}</i><span>${n}</span></button>`).join('');
     $('panel').innerHTML = UI.P[UI.tab]();
     UI.bar();
@@ -279,7 +280,7 @@ const UI = {
     let ovDown = 0;
     $('stage').addEventListener('pointerdown', e => { const b = e.target.closest('#ovB [data-a],#ovR [data-a],#ovTR [data-a]'); if (!b || b.disabled || e.button > 0) return; e.preventDefault(); ovDown = performance.now(); UI.act(b.dataset.a, b.dataset.x, b); });
     document.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b && b.closest('#stage') && performance.now() - ovDown < 800) return; if (b && b.tagName !== 'SELECT' && b.type !== 'checkbox') { UI.act(b.dataset.a, b.dataset.x, b); } if (!e.target.closest('.q')) $('pop').style.display = 'none'; });
-    document.addEventListener('change', e => { const b = e.target.closest('[data-a]'); if (b) UI.change(b.dataset.a, b.dataset.x, b); });
+    document.addEventListener('change', e => { const b = e.target.closest('[data-a]'); if (b && b.tagName === 'SELECT') b.blur(); if (b) UI.change(b.dataset.a, b.dataset.x, b); });
     document.addEventListener('pointerdown', e => { if (e.target.closest('main')) UI.down = true; });
     document.addEventListener('pointerup', () => setTimeout(() => UI.down = false, 30));
     $('modal').addEventListener('click', e => { if (e.target.id === 'modal') UI.close(); });
