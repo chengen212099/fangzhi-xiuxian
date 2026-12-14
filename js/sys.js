@@ -276,6 +276,29 @@ const Sys = {
   sectBuy(i) { const it = Sys.sectShop[i]; if (S.sect.rank < (it.r || 1)) return toast('職位不足'); if (S.sect.con < it.c) return toast('貢獻不足'); S.sect.con -= it.c; led('con-:兌換', it.c); Inv.add(it.id, 1, '宗門兌換'); log('以貢獻兌換 ' + Inv.name(it.id)); },
   /* ---------- 坊市 ---------- */
   mktBase: ['s1', 's2', 's3', 's4', 'h1', 'h2', 'paper', 'wood', 'jade', 'o1', 'o2', 'bone', 'p_heal', 'p_qi', 't_fire'],
+  /* 材料取得途徑：依掉落表、藥園、坊市、配方自動整理，回傳 [來源, 說明, 是否已開放] */
+  where(id) {
+    const out = [], un = Sys.unlockedReg(), R = D.REG, tier = +String(id).slice(1), k = String(id)[0], top = R.length - 1;
+    const regs = f => R.map((x, i) => [x, i]).filter(([x, i]) => f(i));
+    const dung = (list, how) => list.forEach(([x, i]) => out.push(['秘境・' + x.n, how, i <= un]));
+    if (/^[chs]\d$/.test(id)) {
+      const rs = regs(i => Math.min(9, i + 1) === tier);
+      dung(rs, k === 'c' ? '擊殺妖獸掉落（精英機率高很多）' : k === 'h' ? '擊殺妖獸掉落（精英機率高很多）' : '擊殺妖獸偶爾掉落');
+      if (k === 'c') regs(i => Math.min(9, i + 2) === tier).forEach(([x, i]) => out.push(['秘境・' + x.n, '上古遺種（巨獸）必掉 3 顆', i <= un]));
+      if (k === 'h') out.push(['洞府・藥園', '種下「' + D.IT['s' + tier].n + '」，成熟後採收', true]);
+      if (k === 's') out.push(['洞府・藥園', '採收「' + D.IT['h' + tier].n + '」時有機會回收種子', true]);
+    }
+    if (/^o\d$/.test(id)) dung(regs(i => Math.min(5, Math.ceil((i + 1) / 2)) === tier), '擊殺妖獸偶爾掉落');
+    if (id === 'bone') out.push(['任一秘境', '擊殺妖獸常見掉落（約四分之一）', true]);
+    if (id === 'blood') out.push(['任一秘境', '擊殺精英妖獸常掉，一般妖獸偶爾掉', true]);
+    if (['paper', 'wood', 'jade'].includes(id)) out.push(['任一秘境', '擊殺妖獸偶爾掉落（較少見）', true]);
+    if (Sys.mktBase.includes(id)) out.push(['坊市', '直接購買', true]);
+    else { const need = /^c\d$/.test(id) && tier <= 7 ? Math.max(0, tier - 2) : ['o3', 'h3', 'h4'].includes(id) ? 2 : ['o4', 'h5', 'h6'].includes(id) ? 4 : -1;
+      if (need >= 0) out.push(['坊市', '宗門職位達「' + D.RANK[need].n + '」後可購買', S.sect.rank >= need]); }
+    if (['p_wash', 'p_life', 'egg', 't_thunder', 'p_qi2'].includes(id) || /^bp/.test(id)) out.push(['坊市・拍賣', '每日拍賣有機會出現', true]);
+    D.RC.forEach(r => { if (r.o === id) out.push(['百藝・' + D.ARTN[r.a], '自行' + (r.a === '丹' ? '煉製' : '製作') + '（需' + D.PIN[r.g - 1] + '造詣）', r.g <= S.arts[r.a].lv + 1]); });
+    return out;
+  },
   get mktList() { const r = S.sect.rank, a = Sys.mktBase.slice(); for (let g = 1; g <= Math.min(7, r + 2); g++) a.push('c' + g); if (r >= 2) a.push('o3', 'h3', 'h4'); if (r >= 4) a.push('o4', 'h5', 'h6'); return a; },
   price(id, sell) {
     const b = (D.IT[id] ? D.IT[id].p : 50) * (!sell && D.IT[id] && D.IT[id].t === 'core' ? 1.6 : 1), f = S.mkt.f[id] || 1, pr = S.mkt.pr[id] || 0;

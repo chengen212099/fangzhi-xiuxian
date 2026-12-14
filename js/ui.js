@@ -8,7 +8,7 @@ const UI = {
   tab: 'cult', sub: { craft: '丹' }, down: false, sel: {},
   tabs: [['cult', '修煉'], ['dao', '功法'], ['realm', '秘境'], ['cave', '洞府'], ['craft', '百藝'], ['pet', '靈獸'], ['sect', '宗門'], ['mkt', '坊市'], ['bag', '行囊'], ['road', '道途']],
   ic: (id, n) => `<span class="it"><img alt="" src="${Art.icon(id)}">${U.esc(Inv.name(id))}${n != null ? '×' + n : ''}</span>`,
-  need(m) { return Object.entries(m).map(([k, v]) => `<span class="it ${Inv.n(k) >= v ? '' : 'bad'}"><img alt="" src="${Art.icon(k)}">${U.esc(Inv.name(k))} ${Inv.n(k)}/${v}</span>`).join(' '); },
+  need(m) { return Object.entries(m).map(([k, v]) => `<span class="it src ${Inv.n(k) >= v ? '' : 'bad'}" data-a="where" data-x="${k}" role="button" tabindex="0"><img alt="" src="${Art.icon(k)}">${U.esc(Inv.name(k))} ${Inv.n(k)}/${v}</span>`).join(' '); },
   q: k => `<button class="q" data-a="help" data-x="${k}" aria-label="說明">?</button>`,
   btn: (a, x, t, cls = '', dis = false) => `<button class="${cls}" data-a="${a}" data-x="${x}"${dis ? ' disabled' : ''}>${t}</button>`,
   toast(m) { const d = document.createElement('div'); d.textContent = m; $('toast').appendChild(d); setTimeout(() => d.remove(), 2600); },
@@ -217,6 +217,7 @@ const UI = {
     const n = Number(x);
     switch (a) {
       case 'tab': UI.tab = x; { const m = document.querySelector('main'); if (m.getBoundingClientRect().top < 0) scrollTo({ top: scrollY + m.getBoundingClientRect().top - 8 }); } break;
+      case 'where': { const w = Sys.where(x); UI.modal(`<h3>${UI.ic(x)} 取得方式</h3><p class="mute">目前持有 ${Inv.n(x)}</p>` + (w.length ? '<div class="kv">' + w.map(([a, b, ok]) => `<span>${a}</span><span>${b}${ok ? '' : '<span class="mute">（尚未開放）</span>'}</span>`).join('') + '</div>' : '<p class="mute">目前沒有固定取得途徑。</p>')); break; }
       case 'help': { const p = $('pop'), r = el.getBoundingClientRect(); p.textContent = D.HELP[x]; p.style.display = 'block'; p.style.left = Math.max(8, Math.min(innerWidth - 330, r.left - 150)) + 'px'; p.style.top = (r.bottom + 6) + 'px'; return; }
       case 'close': UI.close(); break;
       case 'view': S.opt.view = x === 'tp' || x === 'fp' ? x : S.opt.view === 'fp' ? 'tp' : 'fp'; UI.bar(); return;
