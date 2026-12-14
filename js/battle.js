@@ -43,7 +43,7 @@ const Bat = {
     const p = S.pets.find(x => x.id === S.petOn && !S.disp.find(d => d.pid === x.id)); if (p) this.B.pets.push({ p, x: -40, y: 20, face: 0, mode: 'walk', a: 0, cd: 0 });
     if (S.pupOn >= 0 && S.pups[S.pupOn]) this.B.pup = { id: S.pups[S.pupOn], x: 40, y: 20, face: 0, mode: 'walk', a: 0, cd: 0 };
     this.cam.look = 0; this.cam.px = this.cam.py = 0;
-    log('踏入' + D.REG[r].n + '。' + D.REG[r].ld);
+    if (S.lastReg !== r) { S.lastReg = r; log('踏入' + D.REG[r].n + '。' + D.REG[r].ld); } // 只在換秘境時記一次，敗退、首領戰後重回不再重複
     UI.battleUI(true);
   },
   newFoe(B) {

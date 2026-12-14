@@ -110,7 +110,7 @@ const F = {
 
 /* ---- 日誌與事件 ---- */
 function log(m, c = '') { S.log.unshift({ t: G.now(), m, c }); if (S.log.length > 80) S.log.length = 80; G.emit && G.emit('log'); }
-function toast(m) { if (!G.sim && window.UI) UI.toast(m); }
+function toast(m) { if (!G.sim && typeof UI !== 'undefined') UI.toast(m); }
 G.emit = (e) => { for (const f of G.listeners) f(e); };
 
 /* ---- 每日刷新 ---- */
