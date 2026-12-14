@@ -79,7 +79,6 @@ const F = {
   mult() {
     const p = F.bonusParts(); let sum = 0; for (const k in p) sum += p[k];
     let m = F.rootM() * (1 + U.soft(sum, 2)) * (1 + S.reb * .05);
-    if (S.injury > 0) m *= .5;
     return m;
   },
   rate() { return F.base(S.st) * F.mult(); },
@@ -88,7 +87,7 @@ const F = {
     const i = S.st, g = S.eq >= 0 ? S.gear[S.eq] : null, A = g ? D.ART[g.id] : null;
     const sp = g ? g.sp : 0;
     const gui = S.soul.id === 'gui' ? S.soul.lv : 0, hong = S.soul.id === 'hong' ? S.soul.lv : 0, ming = S.soul.id === 'ming' ? S.soul.lv : 0;
-    const atk = 10 * 1.27 ** i * (1 + (A ? A.atk * (1 + sp * .08) : 0)) * (1 + S.body * .04) * (S.injury > 0 ? .8 : 1);
+    const atk = 10 * 1.27 ** i * (1 + (A ? A.atk * (1 + sp * .08) : 0)) * (1 + S.body * .04);
     const hp = 120 * 1.27 ** i * (1 + S.body * .15) * (1 + gui * .06);
     const dr = Math.min(.6, S.body * .03 + (A ? A.def : 0));
     return { atk, hp, dr, crit: .08 + ming * .01, cdm: 1.6 + hong * .05, skm: 1 + hong * .07, shm: 1 + gui * .08, spirit: sp };
@@ -141,7 +140,7 @@ function advance(dt, mode) { // mode: 'on' 線上打坐, 'bat' 戰鬥中, 'off' 
   // 狀態
   S.tox = Math.max(0, S.tox - dt / 60);
   S.demon = Math.max(0, S.demon - dt / 180);
-  S.injury = Math.max(0, S.injury - dt);
+  S.injury = 0; // 負傷系統已取消
   // 弟子
   for (const p of S.dis) Sys.disTick(p, dt);
   // 壽元

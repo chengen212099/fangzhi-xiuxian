@@ -16,7 +16,7 @@ const Story = (() => {
     karma(v) { S.story.karma = U.cl(S.story.karma + v, -100, 100); return '因果 ' + (v > 0 ? '+' : '') + v; },
     npc(k, v) { S.story.npc[k] = U.cl((S.story.npc[k] || 0) + v, -100, 100); return NPC[k].n + '羈絆 ' + (v > 0 ? '+' : '') + v; },
     demon(v) { S.demon = U.cl(S.demon + v, 0, 99); return '心魔 ' + (v > 0 ? '+' : '') + v; },
-    inj(sec) { S.injury = Math.max(S.injury, sec); return '負傷 ' + Math.round(sec / 60) + ' 分'; },
+    inj() { return ''; }, // 負傷系統已取消
     ins(v) { S.ins += v; return '悟道點 +' + v; },
     con(v) { S.sect.con += v; return '宗門貢獻 +' + v; },
   };

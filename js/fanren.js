@@ -168,7 +168,6 @@ const XT = (() => {
             for (const [k, n] of Object.entries(rw.it)) { Inv.add(k, n, '虛天殿'); got.it[k] = (got.it[k] || 0) + n; }
             log('攻破虛天殿第 ' + fl + ' 層。', 'up'); fl++; UI.toast('攻破第 ' + (fl - 1) + ' 層，繼續向上'); setTimeout(next, 900); return;
           }
-          S.injury = Math.max(S.injury, 300);
           log('止步虛天殿第 ' + fl + ' 層。' + (t.best > start ? '本次攻破 ' + (t.best - start) + ' 層。' : ''), t.best > start ? 'up' : 'bad');
           UI.summary({ title: '虛天殿', rows: [['本次', t.best > start ? '第 ' + (start + 1) + '～' + t.best + ' 層' : '未能攻破新層'], ['最高', '第 ' + t.best + ' 層'], ['靈石', U.f(got.ls)]], items: Object.entries(got.it) });
         } });

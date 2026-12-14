@@ -224,12 +224,11 @@ const Bat = {
   },
   endRT(retreat, quiet) { // 不再結算：戰利品已在擊殺時入包
     const B = this.B; if (!B || B.over) return; B.over = 1; const rn = D.REG[B.r].n;
-    const esc = !retreat && !quiet && Inv.take({ t_escape: 1 }); // 土遁符：戰敗時遁地脫身，不負傷、不退層
-    if (!retreat && !esc) S.injury = Math.max(S.injury, 600);
-    if (esc && S.hunt && S.hunt.r === B.r) { S.hunt.d = B.d; S.hunt.wait = G.now() + 3000; log('氣血將盡，土遁符自行燃起，遁地脫身，毫髮無傷（餘 ' + Inv.n('t_escape') + ' 張）。'); }
+    const esc = !retreat && !quiet && Inv.take({ t_escape: 1 }); // 土遁符：戰敗時遁地脫身，不退層
+    if (esc && S.hunt && S.hunt.r === B.r) { S.hunt.d = B.d; S.hunt.wait = G.now() + 3000; log('氣血將盡，土遁符自行燃起，遁地脫身，原地再戰（餘 ' + Inv.n('t_escape') + ' 張）。'); }
     else if (!quiet && S.hunt && S.hunt.r === B.r) {
       S.hunt.d = Math.max(0, B.d - 3); S.hunt.wait = G.now() + (retreat ? 3000 : 8000);
-      log((retreat ? '氣血見底且無丹可服，' : '力竭敗退（負傷十分鐘），') + '退回' + rn + '第 ' + S.hunt.d + ' 層，稍事調息後再戰。', retreat ? '' : 'bad');
+      log((retreat ? '氣血見底且無丹可服，' : '力竭敗退，') + '退回' + rn + '第 ' + S.hunt.d + ' 層，稍事調息後再戰。', retreat ? '' : 'bad');
     }
     setTimeout(() => { if (this.B === B) { this.B = null; UI.battleUI(false); } Save.write(); }, retreat ? 100 : 900);
   },
@@ -310,7 +309,7 @@ const Bat = {
     this.startTB({ name: D.BOSS[r], kind: Art.pic('b_boss' + r) ? 'boss' + r : D.REG[r].beasts[0], hp: E.hp * 1.5, atk: E.atk * 1.2, scale: 2.4, boss: 1, r,
       onEnd: (win) => {
         if (!S.farm.b) S.farm.b = [0, 0, 0, 0, 0, 0, 0, 0, 0];
-        if (!win) { S.injury = Math.max(S.injury, 900); log('不敵' + D.BOSS[r] + '，負傷而退。', 'bad'); return; }
+        if (!win) { log('不敵' + D.BOSS[r] + '，暫且退去。', 'bad'); return; }
         S.stat.boss++; S.bossWin[r]++; const k = left > 0 ? 1 : .15; S.farm.b[r]++;
         const bag = { ls: Math.round(80 * 1.35 ** r * k), exp: F.req(S.st) * .04 * k, items: {}, pets: [], r };
         bag.items['c' + Math.min(9, r + 2)] = Math.max(1, Math.round(3 * k)); bag.items['h' + Math.min(9, r + 2)] = Math.max(1, Math.round(3 * k));

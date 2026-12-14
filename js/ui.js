@@ -39,7 +39,7 @@ const UI = {
       <span class="res"><span title="靈石"><i class="gem"></i>${U.f(S.ls)}</span><span title="宗門貢獻"><i class="coin"></i>${U.f(S.sect.con)}</span><span class="pw">戰力 ${U.f(F.power())}</span></span></div>
       <div><div class="pl"><span>修為${nx ? '（距' + nx.n + (S.exp >= req ? '：可衝關' : '約 ' + U.t(left)) + '）' : ''}</span><b>${U.f(S.exp)} / ${U.f(req)}</b></div><div class="prog"><i style="width:${U.cl(S.exp / req * 100, 0, 100)}%"></i></div></div>
       <div class="meta"><span>修煉 <b>${U.f(rate)}</b>/秒</span><span>靈根 <b>${S.root.el.join('')}${D.ROOTQ[S.root.q].n}</b></span><span class="${warn ? 'bad' : ''}">壽元 <b>${Math.floor(S.age)}</b>/${lm} 載</span>` +
-      (S.demon >= 1 ? `<span class="${S.demon > 50 ? 'bad' : ''}">心魔 <b>${Math.round(S.demon)}</b></span>` : '') + (S.tox >= 1 ? `<span>丹毒 <b>${Math.round(S.tox)}</b></span>` : '') + (S.injury > 0 ? `<span class="bad">傷勢 ${U.t(S.injury)}</span>` : '') + (S.reb ? `<span>宿慧 ${S.reb} 層</span>` : '') + '</div>';
+      (S.demon >= 1 ? `<span class="${S.demon > 50 ? 'bad' : ''}">心魔 <b>${Math.round(S.demon)}</b></span>` : '') + (S.tox >= 1 ? `<span>丹毒 <b>${Math.round(S.tox)}</b></span>` : '') + (S.reb ? `<span>宿慧 ${S.reb} 層</span>` : '') + '</div>';
     $('sect').textContent = D.SECT;
     for (const b of $('vseg').children) b.classList.toggle('on', b.dataset.x === (S.opt.view === 'fp' ? 'fp' : 'tp'));
   },
@@ -78,7 +78,7 @@ const UI = {
     },
     realm() {
       const un = Sys.unlockedReg();
-      const opt = `<div class="card"><div class="row"><label class="row"><input type="checkbox" data-a="opt" data-x="deeper" ${S.opt.deeper ? 'checked' : ''}> 每斬十五妖自動深入</label><label class="row"><input type="checkbox" data-a="opt" data-x="stopNoPill" ${S.opt.stopNoPill ? 'checked' : ''}> 沒有回春丹且氣血危急時先退避（不負傷，退回 3 層）</label><label class="row"><input type="checkbox" data-a="opt" data-x="afk" ${S.opt.afk !== false ? 'checked' : ''}> 離線時繼續斬妖 ${UI.q('afk')}</label>
+      const opt = `<div class="card"><div class="row"><label class="row"><input type="checkbox" data-a="opt" data-x="deeper" ${S.opt.deeper ? 'checked' : ''}> 每斬十五妖自動深入</label><label class="row"><input type="checkbox" data-a="opt" data-x="stopNoPill" ${S.opt.stopNoPill ? 'checked' : ''}> 沒有回春丹且氣血危急時先退避（退回 3 層）</label><label class="row"><input type="checkbox" data-a="opt" data-x="afk" ${S.opt.afk !== false ? 'checked' : ''}> 離線時繼續斬妖 ${UI.q('afk')}</label>
         <label class="row">服丹線 <select data-a="healAt">${[.3, .4, .5, .6].map(v => `<option value="${v}" ${S.opt.healAt === v ? 'selected' : ''}>${v * 100}%</option>`).join('')}</select></label>
         <label class="row">腳下陣法 <select data-a="form"><option value="">無</option>${['f_kill', 'f_guard'].filter(f => Inv.n(f)).map(f => `<option value="${f}" ${S.formOn === f ? 'selected' : ''}>${D.FORM[f].n}</option>`).join('')}</select></label>
         <label class="row">傀儡 <select data-a="pup"><option value="-1">無</option>${S.pups.map((p, i) => `<option value="${i}" ${S.pupOn === i ? 'selected' : ''}>${D.PUP[p].n}</option>`).join('')}</select></label></div>

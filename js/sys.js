@@ -13,7 +13,6 @@ const Sys = {
     const m = D.ST[S.st + 1].mi, M = D.MAJ[m];
     const add = [0, .22, .35, .42][pills] || 0;
     let p = (pills ? M.base : M.base * .35) + add + (F.rootM() - 1) * .1 + S.reb * .01 + S.body * .004 - Math.min(.25, S.demon / 400);
-    if (S.injury > 0) p -= .1;
     return U.cl(p, .01, .85);
   },
   tryMajor(pills, done) {
@@ -22,9 +21,9 @@ const Sys = {
     if (pills > 0 && !Inv.take({ [M.pill]: pills })) return toast('破境丹不足');
     const ok = U.r() < Sys.majorRate(pills);
     const fail = (heavy) => {
-      S.exp = F.req(S.st) * (heavy ? .4 : .6); S.injury = heavy ? 3600 : 1800; S.demon = Math.min(100, S.demon + (heavy ? 25 : 12));
+      S.exp = F.req(S.st) * (heavy ? .4 : .6); S.demon = Math.min(100, S.demon + (heavy ? 25 : 12));
       S.age += F.lifeMax() * (heavy ? .03 : .015); S.stat.btFail++;
-      log((heavy ? '天劫之下身受重創' : '衝擊' + M.n + '失敗') + '：修為倒退、經脈受創、折損壽元。道途未斷，來日再戰。', 'bad');
+      log((heavy ? '天劫之下身受重創' : '衝擊' + M.n + '失敗') + '：修為倒退、折損壽元。道途未斷，來日再戰。', 'bad');
       toast(heavy ? '渡劫失敗' : '突破失敗'); done && done(false);
     };
     if (!ok) return fail(false);
@@ -97,8 +96,8 @@ const Sys = {
     if (U.r() < pd) {
       S.demon = Math.min(100, S.demon + 15 + 5 * L);
       if (S.demon >= 100 && Bat.fighting()) { S.demon = 99; S.ins += c * .5; log('戰鬥中心魔驟起，你強行壓下（返還半數悟道點）。下次參悟前宜先服清心丹。', 'bad'); cb && cb(); return; }
-      if (S.demon >= 100) { log('心魔入體！須於幻境中斬卻心魔。', 'bad'); if (!G.sim) Bat.demon(win => { if (win) { S.demon = 20; S.tech[id] = L + 1; log('斬破心魔，' + T.n + '突破第 ' + (L + 1) + ' 重。', 'up'); } else { S.demon = 60; S.injury = 1800; log('心魔反噬，經脈受創。', 'bad'); }
-        UI.summary({ title: win ? '斬破心魔' : '心魔反噬', rows: win ? [['功法', T.n + ' 第 ' + (L + 1) + ' 重'], ['心魔', '降至 20']] : [['心魔', '降至 60'], ['傷勢', '經脈受創 30 分鐘']] }); cb && cb(); }); else { S.demon = 60; } return; }
+      if (S.demon >= 100) { log('心魔入體！須於幻境中斬卻心魔。', 'bad'); if (!G.sim) Bat.demon(win => { if (win) { S.demon = 20; S.tech[id] = L + 1; log('斬破心魔，' + T.n + '突破第 ' + (L + 1) + ' 重。', 'up'); } else { S.demon = 60; log('心魔反噬，功法未能突破。', 'bad'); }
+        UI.summary({ title: win ? '斬破心魔' : '心魔反噬', rows: win ? [['功法', T.n + ' 第 ' + (L + 1) + ' 重'], ['心魔', '降至 20']] : [['心魔', '降至 60']] }); cb && cb(); }); else { S.demon = 60; } return; }
       S.ins += c * .5; log('參悟時心魔驟起，功虧一簣（返還半數悟道點）。心魔 ' + Math.round(S.demon), 'bad');
     } else { S.tech[id] = L + 1; log('參悟有成，' + T.n + '第 ' + (L + 1) + ' 重。', 'up'); }
     cb && cb();
@@ -111,7 +110,7 @@ const Sys = {
     if (!Inv.has(c) || S.ls < ls) return toast('材料或靈石不足');
     Inv.take(c); spendLs(ls, '淬體');
     if (U.r() < Math.max(.35, .8 - .05 * b)) { S.body++; log('百骨齊鳴，淬體第 ' + S.body + ' 重。', 'up'); }
-    else { S.injury = Math.max(S.injury, 900); log('淬體失敗，筋骨受創（15 分鐘修煉減半）。', 'bad'); }
+    else log('淬體失敗，材料散去。', 'bad');
   },
   /* ---------- 神魂 ---------- */
   soulPick(id) { if (S.soul.id && S.soul.lv > 0 && S.soul.id !== id) log('散去' + D.SOUL.find(x => x.id === S.soul.id).n + '，改修新圖。'); S.soul = { id, lv: S.soul.id === id ? S.soul.lv : 0, x: 0 }; },
