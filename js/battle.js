@@ -147,10 +147,22 @@ const Bat = {
     if (B.t - h.last > 3) h.hp = Math.min(h.max, h.hp + h.max * .006 * dt);
     this.ai(B); if (B.over) return;
     // 主角移動：保持中距離
-    const tgt = this.nearest(B, h.x, h.y);
+    // 目標黏著：除非原目標死亡或明顯較遠，否則不換目標（避免左右都有怪時來回轉身）
+    const near = this.nearest(B, h.x, h.y), dist = f => Math.hypot(f.x - h.x, f.y - h.y) - f.r;
+    let tgt = B.foes.find(f => f.id === h.tg && !f.dead);
+    if (!tgt || (near && near !== tgt && dist(near) < dist(tgt) * .6 - 20)) tgt = near;
+    h.tg = tgt ? tgt.id : 0;
     const spd = 120 * (B.law === 'frost' ? .75 : 1);
-    if (tgt) { const dx = tgt.x - h.x, dy = tgt.y - h.y, d = Math.hypot(dx, dy); h.face = Math.atan2(dy, dx);
-      const want = d > 230 ? 1 : d < 90 ? -.7 : 0; if (want) { h.x += dx / d * spd * want * dt; h.y += dy / d * spd * want * dt; if (h.mode !== 'atk' && h.mode !== 'hurt') h.mode = 'walk'; } else if (h.mode === 'walk') h.mode = 'idle'; }
+    if (tgt) { const dx = tgt.x - h.x, dy = tgt.y - h.y, d = Math.hypot(dx, dy);
+      // 平滑轉身
+      let da = Math.atan2(dy, dx) - h.face; da = Math.atan2(Math.sin(da), Math.cos(da)); h.face += da * Math.min(1, dt * 8);
+      let mx = 0, my = 0;
+      if (d > 230) { mx = dx / d; my = dy / d; }
+      else { // 太近：朝所有貼身妖獸的反方向退；被兩面夾住時站定不動
+        for (const f of B.foes) { if (f.dead) continue; const ex = h.x - f.x, ey = h.y - f.y, e = Math.hypot(ex, ey) || 1; if (e < 90) { mx += ex / e; my += ey / e; } }
+        const m = Math.hypot(mx, my); if (m > .6) { mx = mx / m * .7; my = my / m * .7; } else mx = my = 0;
+      }
+      if (mx || my) { h.x += mx * spd * dt; h.y += my * spd * dt; if (h.mode !== 'atk' && h.mode !== 'hurt') h.mode = 'walk'; } else if (h.mode === 'walk') h.mode = 'idle'; }
     // 陣法
     if (S.formOn === 'f_kill') { B.fk = (B.fk || 0) - dt; if (B.fk <= 0) { B.fk = 1; for (const f of B.foes) if (!f.dead && Math.hypot(f.x - h.x, (f.y - h.y)) < 160) this.hitFoe(B, f, B.st.atk * .25); } }
     // 妖獸
