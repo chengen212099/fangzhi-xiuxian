@@ -1,0 +1,12 @@
+/* 離線快取：先連網取最新版，連不上時改用快取，因此更新遊戲後重新整理即可拿到新版 */
+const C = 'fanren-v3';
+const PRE = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', "img/b_bear.webp","img/b_bird.webp","img/b_boar.webp","img/b_hero_side.webp","img/b_snake.webp","img/b_spider.webp","img/b_toad.webp","img/b_wolf.webp","img/hero.webp","img/idle.webp","img/reg0.webp","img/reg1.webp","img/reg2.webp","img/reg3.webp","img/reg4.webp","img/reg5.webp","img/reg6.webp","img/reg7.webp","img/reg8.webp","img/sect.webp","js/art.js","js/assets.js","js/audio.js","js/battle.js","js/beasts.js","js/core.js","js/data.js","js/fanren.js","js/sim.js","js/story.js","js/sys.js","js/ui.js"];
+self.addEventListener('install', e => { e.waitUntil(caches.open(C).then(c => c.addAll(PRE)).then(() => self.skipWaiting())); });
+self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== C).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
+self.addEventListener('fetch', e => {
+  const r = e.request; if (r.method !== 'GET') return;
+  // 圖片與圖示：先用快取（瞬間顯示），背景再更新
+  if (/\/(img\/|icon-|apple-touch)/.test(r.url)) { e.respondWith(caches.match(r, { ignoreSearch: true }).then(m => { const net = fetch(r).then(res => { if (res.ok) { const cp = res.clone(); caches.open(C).then(c => c.put(r, cp)); } return res; }); return m || net; })); return; }
+  e.respondWith(fetch(r).then(res => { if (res.ok && (new URL(r.url).origin === location.origin || r.url.includes('fonts.g'))) { const cp = res.clone(); caches.open(C).then(c => c.put(r, cp)); } return res; })
+    .catch(() => caches.match(r, { ignoreSearch: true }).then(m => m || caches.match('index.html'))));
+});

@@ -1,0 +1,14 @@
+# 整個資料夾就是網站，不需要建置步驟
+[build]
+  publish = "."
+  command = ""
+
+# 讓更新快點到手機：入口頁與離線快取腳本不長期快取
+[[headers]]
+  for = "/sw.js"
+  [headers.values]
+    Cache-Control = "no-cache"
+[[headers]]
+  for = "/index.html"
+  [headers.values]
+    Cache-Control = "no-cache"
