@@ -12,7 +12,7 @@ const UI = {
   q: k => `<button class="q" data-a="help" data-x="${k}" aria-label="說明">?</button>`,
   btn: (a, x, t, cls = '', dis = false) => `<button class="${cls}" data-a="${a}" data-x="${x}"${dis ? ' disabled' : ''}>${t}</button>`,
   toast(m) { const d = document.createElement('div'); d.textContent = m; $('toast').appendChild(d); setTimeout(() => d.remove(), 2600); },
-  petCore: {},
+  petCore: {}, dispR: {},
   skNew: () => D.SK.some(K => S.st >= K.req && !(S.sk[K.id] || 0) && (K.id !== 'art' || S.gear.length) && (() => { const c = Sys.skCost(K.id); return S.ls >= c.ls && Inv.has(c.c); })()),
   modal(html) { $('mbox').innerHTML = html + '<div class="row" style="margin-top:14px;justify-content:flex-end"><button data-a="close">收起</button></div>'; $('modal').style.display = 'flex'; },
   close() { $('modal').style.display = 'none'; },
@@ -141,7 +141,7 @@ const UI = {
         ${d ? `<span class="mute">派遣${D.REG[d.r].n}中，${U.t((d.end - G.now()) / 1000)} 後歸</span>` : `<div class="row">${S.petOn === p.id ? '<span class="chip">出戰</span>' : UI.btn('petOn', p.id, '出戰', 'ghost sm')}${(() => { const cs = ['c1', 'c2', 'c3', 'c4', 'c5', 'c6'].filter(c => Inv.n(c)); if (!cs.length) return ''; let c = UI.petCore[p.id]; if (!cs.includes(c)) c = cs[cs.length - 1]; const dis = p.lv >= 60;
           return `<span style="display:inline-flex;gap:4px;align-items:center;flex-wrap:wrap"><select data-a="petCore" data-x="${p.id}" aria-label="選擇餵養的妖丹">${cs.map(k => `<option value="${k}"${k === c ? ' selected' : ''}>${D.IT[k].n}（${U.f(Inv.n(k))}）</option>`).join('')}</select>${UI.btn('petFeed', p.id + ':' + c, '餵 1', 'ghost sm', dis)}${UI.btn('petFeed10', p.id + ':' + c, '×10', 'ghost sm', dis)}</span>`; })()}</div>
         ${p.bl < 4 ? `<div class="row">${UI.need(ac)}${UI.btn('awaken', p.id, '血脈覺醒', 'sm')}</div>` : ''}
-        ${S.petOn !== p.id ? `<div class="row"><select data-a="dispR" data-x="${p.id}">${D.REG.slice(0, un + 1).map((R, i) => `<option value="${i}">${R.n}</option>`).join('')}</select>${[1, 2, 4].map(h => UI.btn('disp', p.id + ':' + h, h + ' 時辰', 'ghost sm')).join('')}</div>` : ''}`}</div>`; }).join('');
+        ${S.petOn !== p.id ? `<div class="row"><select data-a="dispR" data-x="${p.id}">${D.REG.slice(0, un + 1).map((R, i) => `<option value="${i}"${i === (UI.dispR[p.id] != null ? UI.dispR[p.id] : un) ? ' selected' : ''}>${R.n}</option>`).join('')}</select>${[1, 2, 4].map(h => UI.btn('disp', p.id + ':' + h, h + ' 時辰', 'ghost sm')).join('')}</div>` : ''}`}</div>`; }).join('');
       const eggs = Inv.n('egg') ? `<div class="card"><b>靈獸卵 ×${Inv.n('egg')}</b>${UI.btn('hatch', '', '孵化', 'gold sm')}</div>` : '';
       const seen = Object.keys(D.BEAST).map(k => `<span class="chip">${S.seen[k] ? D.BEAST[k].n : '？？'}</span>`).join(' ');
       return `<h2>靈獸 ${UI.q('pet')}</h2><div class="grid">${cards || '<p class="mute">尚未收服靈獸。擊敗妖獸有機率掉落幼崽，精英與巨獸機率更高。</p>'}${eggs}</div><h2>妖獸圖鑑</h2><p>${seen}</p>`;
@@ -208,8 +208,8 @@ const UI = {
     if (B.bn && B.bn.id !== UI.bnId) { UI.bnId = B.bn.id; const e = $('banner'); e.textContent = B.bn.txt; e.classList.remove('go'); void e.offsetWidth; e.classList.add('go'); }
     if (B.kind === 'rt') {
       const h = B.h, R = D.REG[B.r], alive = B.foes.filter(f => !f.dead).length, cb = B.combo >= 2 && B.t - B.lastK < 3;
-      $('hud')._set = `<div class="chipr"><span class="chip lt">${R.n}・第 ${B.d} 層</span>${cb ? `<span class="chip cb">連斬 ×${B.combo}</span>` : ''}</div>` +
-        UI.hb('氣血', h.hp, h.max, 'hp', h.sh) + say;
+      $('hud')._set = `<div class="chipr"><span class="chip lt">${R.n}・第 ${B.d} 層</span></div>` +
+        UI.hb('氣血', h.hp, h.max, 'hp', h.sh) + (cb ? `<div class="chipr"><span class="chip cb">連斬 ×${B.combo}</span></div>` : '') + say;
       $('foeHud')._set = '';
       $('ovR')._set = '';
       const heal = Inv.n('p_heal') + Inv.n('p_heal2');
@@ -296,6 +296,7 @@ const UI = {
   },
   change(a, x, el) {
     if (a === 'spCore') { UI.spCore = el.value; UI.render(); return; }
+    if (a === 'dispR') { UI.dispR[+el.dataset.x] = +el.value; return; }
     if (a === 'petCore') { UI.petCore[x] = el.value; UI.render(); return; }
     if (a === 'opt') S.opt[x] = el.checked;
     else if (a === 'healAt') S.opt.healAt = +el.value;
