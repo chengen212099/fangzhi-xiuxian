@@ -1,5 +1,5 @@
 'use strict';
-/* ===== 聲音：全部以 Web Audio 即時合成，不使用任何音檔 =====
+/* ===== 聲音：背景音樂與揮劍聲用音檔（snd/），其餘以 Web Audio 即時合成；音檔未載入前以合成音代替 =====
    音效：劍擊、擊殺、法術、受傷、雷劫、突破、失敗、介面點擊
    背景：五聲音階的撥弦（似古箏）＋低音持續音＋偶爾的竹笛長音；戰鬥時加快並加入鼓點 */
 const Snd = (() => {
@@ -38,13 +38,18 @@ const Snd = (() => {
     tone(bus, { f: f * 2, type: 'sine', t, a: .003, peak: v * .35, dec: .6, wet });
     tone(bus, { f: f * 3.01, type: 'sine', t, a: .002, peak: v * .12, dec: .25 });
   };
+  /* ---------- 音檔（CC0：BiteMe Games《Chinese Game Music》、artisticdude《Battle Sound Effects》） ---------- */
+  const BUF = {}, loading = {};
+  const load = k => { if (BUF[k] || loading[k] || !ctx) return; loading[k] = 1;
+    fetch('snd/' + k + '.m4a').then(r => r.arrayBuffer()).then(a => new Promise((ok, no) => ctx.decodeAudioData(a, ok, no))).then(b => { BUF[k] = b; }).catch(() => { loading[k] = 0; }); };
+  const sample = (k, v = .5, rate = 1) => { const b = BUF[k]; if (!b) return false; const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = b; s.playbackRate.value = rate; g.gain.value = v; s.connect(g); g.connect(sfxBus); s.start(); return true; };
   /* ---------- 音效 ---------- */
   const FX = {
     click() { tone(sfxBus, { f: 1250, type: 'sine', peak: .05, dec: .05 }); },
     hit(crit) { const r = 1 + (Math.random() - .5) * .1; tone(sfxBus, { f: 200 * r, f2: 130 * r, type: 'triangle', a: .004, peak: crit ? .07 : .04, dec: .05 }); if (crit) tone(sfxBus, { f: 1047 * r, type: 'sine', t: .02, a: .01, peak: .025, dec: .35, wet: .5 }); },
     kill(big) { tone(sfxBus, { f: big ? 330 : 440, f2: big ? 220 : 300, type: 'sine', a: .002, peak: big ? .12 : .07, dec: .08 }); const c = U.pick([[784, 1175], [880, 1318], [698, 1047]]); c.forEach((f, i) => tone(sfxBus, { f, type: 'sine', t: .04 + i * .07, a: .004, peak: big ? .07 : .045, dec: .5, wet: .6 })); },
     hurt() { tone(sfxBus, { f: 300, f2: 200, type: 'triangle', peak: .07, dec: .1 }); noise(sfxBus, { type: 'lowpass', f: 500, peak: .06, dec: .1 }); },
-    sword() { noise(sfxBus, { type: 'lowpass', f: 900, f2: 1600, a: .03, peak: .03, dec: .12 }); },
+    sword() { if (sample(U.pick(['swish_2', 'swish_3', 'swish_4']), .35, .95 + Math.random() * .15)) return; noise(sfxBus, { type: 'lowpass', f: 900, f2: 1600, a: .03, peak: .03, dec: .12 }); },
     fire() { noise(sfxBus, { type: 'lowpass', f: 300, f2: 1500, peak: .2, a: .06, dec: .45 }); tone(sfxBus, { f: 160, f2: 300, type: 'triangle', peak: .05, a: .03, dec: .35 }); },
     thunder(big) { noise(sfxBus, { type: 'lowpass', f: 2200, peak: big ? .25 : .15, dec: .05 }); noise(sfxBus, { type: 'lowpass', f: 1000, f2: 60, t: .03, peak: big ? .5 : .28, dec: big ? 1.4 : .7, wet: .5 }); tone(sfxBus, { f: 60, f2: 30, t: .03, peak: big ? .45 : .22, dec: big ? 1.1 : .55 }); },
     shield() { [523, 784, 1047].forEach((f, i) => tone(sfxBus, { f, type: 'sine', t: i * .05, a: .02, peak: .08, dec: .9, wet: .6 })); },
@@ -67,9 +72,19 @@ const Snd = (() => {
   let beat = 0, nextT = 0, drone = null, timer = null;
   const note = (deg) => { const o = Math.floor(deg / 5), i = ((deg % 5) + 5) % 5; return SCALE[i] * 2 ** o; };
   let deg = 5;
+  const TR = {}; let curK = '';
+  const track = () => { // 兩首同時循環，只交叉調整音量，切換分頁時不會從頭播放
+    if (!ctx) return false; load('bgm_idle'); load('bgm_fight');
+    if (!BUF.bgm_idle || !BUF.bgm_fight) return false;
+    const want = Bat.active() && UI.tab === 'realm' ? 'bgm_fight' : 'bgm_idle', t = ctx.currentTime;
+    for (const k of ['bgm_idle', 'bgm_fight']) if (!TR[k]) { const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = BUF[k]; s.loop = true; g.gain.value = 0; s.connect(g); g.connect(bgmBus); s.start(); TR[k] = g; }
+    if (curK !== want) { TR.bgm_idle.gain.setTargetAtTime(want === 'bgm_idle' ? .7 : 0, t, .7); TR.bgm_fight.gain.setTargetAtTime(want === 'bgm_fight' ? .55 : 0, t, .7); curK = want; }
+    return true;
+  };
   const step = () => {
     if (!ctx || !opt().bgm || document.hidden) return;
-    const fight = window.Bat && Bat.active(), spb = fight ? .42 : .62; // 每拍秒數
+    if (track()) { nextT = ctx.currentTime + .3; return; }
+    const fight = Bat.active(), spb = fight ? .42 : .62; // 每拍秒數
     while (nextT < ctx.currentTime + .25) {
       const t = nextT - ctx.currentTime;
       if (fight && beat % 4 === 0) tone(bgmBus, { f: 520, f2: 380, type: 'sine', t, a: .002, peak: .06, dec: .07 });
@@ -91,10 +106,11 @@ const Snd = (() => {
   const start = () => {
     if (started || G.sim) return; if (!init()) return; started = true;
     if (ctx.state === 'suspended') ctx.resume();
-    nextT = ctx.currentTime + .3; timer = setInterval(step, 100);
+    nextT = ctx.currentTime + .3; timer = setInterval(step, 100); ['swish_2', 'swish_3', 'swish_4', 'bgm_idle', 'bgm_fight'].forEach(load);
   };
+  document.addEventListener('visibilitychange', () => { if (!ctx) return; if (document.hidden) ctx.suspend(); else ctx.resume(); }); // 切到背景就停聲音
   const test = k => { start(); if (!ctx) return; if (ctx.state === 'suspended') ctx.resume(); try { FX[k](k === 'hit' || k === 'kill' || k === 'thunder' ? false : undefined); } catch (e) { } };
-  return { play, start, apply, opt, test, get on() { return started; } };
+  return { play, start, apply, opt, test, get on() { return started; }, get dbg() { return { ctx: ctx && ctx.state, bufs: Object.keys(BUF), curK }; } };
 })();
 
 /* ---------- 接入 ---------- */
