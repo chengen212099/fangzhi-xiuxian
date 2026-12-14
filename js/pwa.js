@@ -35,3 +35,6 @@
   // 閒置時可在主畫面上下滑動頁面；戰鬥中保留拖曳轉動視角
   setInterval(() => { const st = document.getElementById('stage'); if (st) { const v = window.Bat && Bat.active() ? 'none' : 'pan-y'; if (st.style.touchAction !== v) st.style.touchAction = v; } }, 300);
 }
+
+/* 版本標記：用來確認網站是否已更新 */
+window.APP_VER = '2026-12-14.2';
