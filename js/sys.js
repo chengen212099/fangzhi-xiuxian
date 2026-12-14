@@ -126,7 +126,8 @@ const Sys = {
   dropGear(i) { S.gear.splice(i, 1); if (S.eq > i) S.eq--; },
   smelt(i) { const g = S.gear[i]; if (!g || i === S.eq || S.eq < 0) return; const v = Sys.smeltVal(i), m = S.gear[S.eq]; Sys.dropGear(i); m.sx += v; log('將' + D.ART[g.id].n + '熔入' + D.ART[m.id].n + '，器靈經驗 +' + U.f(v) + '。', 'up'); Sys.spiritUp(); },
   salvage(i) { const g = S.gear[i]; if (!g || i === S.eq) return; const m = Sys.salvageMats(i); Sys.dropGear(i); for (const k in m) Inv.add(k, m[k], '分解'); log('分解' + D.ART[g.id].n + '，得' + (Object.entries(m).map(([k, n]) => Inv.name(k) + '×' + n).join('、') || '些許殘料') + '。'); },
-  feedSpirit(cid) { const g = S.gear[S.eq]; if (!g || !Inv.take({ [cid]: 1 })) return; g.sx += 120 * 2.4 ** (D.IT[cid].g - 1); Sys.spiritUp(); },
+  feedSpiritN(cid, n) { let k = 0; while (k < n && S.gear[S.eq] && S.gear[S.eq].sp < 10 && Inv.n(cid) > 0) { Sys.feedSpirit(cid); k++; } return k; },
+  feedSpirit(cid) { const g = S.gear[S.eq]; if (!g || g.sp >= 10 || !Inv.take({ [cid]: 1 })) return; g.sx += 120 * 2.4 ** (D.IT[cid].g - 1); Sys.spiritUp(); },
   /* ---------- 神通 ---------- */
   skCost(id) { const L = S.sk[id] || 0; return { ls: Math.round(80 * 2.1 ** L), c: { ['c' + Math.min(9, 1 + Math.floor(L * .8))]: 1 + Math.floor(L / 2) } }; },
   skUp(id) {
