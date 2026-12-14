@@ -228,7 +228,10 @@ const UI = {
       case 'main': S.main = x; log('改以' + D.TECH.find(t => t.id === x).n + '為主修。'); break;
       case 'tech': Sys.techTry(x, () => UI.render()); break;
       case 'body': Sys.bodyTry(); break;
-      case 'soul': Sys.soulPick(x); break;
+      case 'soul': { const cur = S.soul.id && D.SOUL.find(v => v.id === S.soul.id), nx = D.SOUL.find(v => v.id === x);
+        if (cur && S.soul.lv > 0 && S.soul.id !== x) { UI.modal(`<h3>確定散功改修？</h3><p>散去「${cur.n}」第 ${S.soul.lv} 重的全部觀想進度，改修「${nx.n}」，將從第 0 重重新開始。</p><p class="bad">此舉無法復原。</p><div class="row">${UI.btn('soulOk', x, '確定散功改修', 'gold')}</div>`); break; }
+        Sys.soulPick(x); break; }
+      case 'soulOk': UI.close(); Sys.soulPick(x); Save.write(); break;
       case 'sk': Sys.skUp(x); break;
       case 'enter': S.hunt = { r: n, d: 0 }; Bat.startRT(n); break;
       case 'boss': Bat.boss(n); break;
