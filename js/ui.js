@@ -295,11 +295,13 @@ const UI = {
     S = Save.load() || newState();
     Sys.mktTick(); daily();
     if (!S.sect.tasks.length) Sys.genTasks();
+    let pendTxt = ''; { const p = S.pend; delete S.pend; if (p && p.bag) { Sys.bankBag(p.bag, 1, '秘境'); pendTxt = `上次在${p.n}斬妖 ${p.kills} 隻、深入第 ${p.d} 層時離開，該趟戰利品已自動結算：靈石 ${U.f(p.bag.ls)}、修為 ${U.f(p.bag.exp)}${Object.keys(p.bag.items).length ? '，另有材料若干' : ''}。`; log(pendTxt, 'up'); Save.write(); } }
     const off = offline();
     UI.init(); Bat.init($('cv'));
     UI.render();
     if (!S.nameSet) UI.askName();
-    else if (off) UI.modal(`<h3>出關</h3><p>${off.txt}</p>`);
+    else if (off) UI.modal(`<h3>出關</h3><p>${off.txt}</p>${pendTxt ? `<p>${pendTxt}</p>` : ''}`);
+    else if (pendTxt) UI.modal(`<h3>秘境結算</h3><p>${pendTxt}</p>`);
     else if (S.stat.play < 5) UI.modal(`<h3>放置修仙</h3><p>你是越國五里溝出身的凡人少年${U.esc(S.name)}，四靈根，資質平平，身上只有一只來歷不明的綠色小瓶。</p><p class="mute">打坐自會積累修為；修為圓滿後衝關。入秘境斬妖可得靈石與材料，煉丹、築府、收服靈獸。點擊任意「?」查看說明。</p>`);
     let acc = 0, last = Date.now(), sv = 0, bk = 0;
     setInterval(() => {
