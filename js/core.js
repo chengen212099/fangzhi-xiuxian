@@ -153,7 +153,7 @@ G.tick = function (dt) {
   daily();
   const inBat = window.Bat && Bat.active();
   advance(dt, inBat ? 'bat' : 'on');
-  Sys.dispTick();
+  Sys.autoFarm(); Sys.dispTick();
   Sys.mktTick();
   Sys.achCheck();
   S.last = G.now();
@@ -167,7 +167,7 @@ function offline(afk) {
   const e0 = S.exp, st0 = S.st, ls0 = S.ls, inv0 = JSON.stringify(S.inv);
   let left = capped;
   G.afkOff = !!afk; try { while (left > 0) { const step = Math.min(60, left); advance(step, 'off'); left -= step; } } finally { G.afkOff = false; }
-  Sys.dispTick();
+  Sys.dispTick(); Sys.autoFarm();
   S.last = now;
   const gained = S.st > st0 ? '突破至 ' + D.ST[S.st].n : '修為 +' + U.f(S.exp - e0);
   return { dt, capped, txt: '閉關 ' + U.t(dt) + (dt > capped ? '（僅計 12 小時）' : '') + (afk ? '，邊斬妖邊修煉，以兩成半效率結算：' : '，以五成效率結算：') + gained + (S.ls !== ls0 ? '，靈石 ' + (S.ls - ls0 >= 0 ? '+' : '') + U.f(S.ls - ls0) : '') + '。' };

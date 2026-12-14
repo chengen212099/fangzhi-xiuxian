@@ -150,6 +150,28 @@ const Sys = {
     if (g > S.arts['植'].lv + 1) return toast('靈植造詣不足');
     if (!Inv.take({ [sid]: 1 })) return; p.sd = sid; p.t0 = G.now(); p.dur = Sys.growT(g);
   },
+  /* 自動播種：S.autoSeed[i] = '' 不自動、'best' 最高可種、或指定種子 id。成熟即採收並重種（離線亦按時間補算，最多 12 小時）*/
+  autoPick(i) {
+    const want = (S.autoSeed || [])[i]; if (!want) return null; const top = Math.min(9, S.arts['植'].lv + 1);
+    const ok = sid => D.IT[sid].g <= top && (Inv.n(sid) > 0 || (S.opt.seedBuy && Sys.mktList.includes(sid) && S.ls >= Sys.price(sid) * 3 && (Sys.buy(sid, 1), Inv.n(sid) > 0)));
+    if (want !== 'best') return ok(want) ? want : null;
+    for (let g = top; g >= 1; g--) if (Inv.n('s' + g) > 0) return 's' + g;
+    if (S.opt.seedBuy) for (let g = top; g >= 1; g--) if (ok('s' + g)) return 's' + g;
+    return null;
+  },
+  autoFarm() {
+    if (!S.autoSeed || !S.autoSeed.some(x => x)) return;
+    const now = G.now(), floor = now - 12 * 3600e3;
+    S.plots.forEach((p, i) => {
+      if (!S.autoSeed[i]) return;
+      for (let k = 0; k < 300; k++) {
+        let t = now;
+        if (p.sd) { const done = p.t0 + p.dur * 1000; if (done > now) return; Sys.harvest(i); p = S.plots[i]; if (p.sd) return; t = Math.max(done, floor); }
+        const sid = Sys.autoPick(i); if (!sid) return;
+        Sys.plant(i, sid); if (!p.sd) return; p.t0 = t; // 從上次成熟的時刻起算
+      }
+    });
+  },
   harvest(i) {
     const p = S.plots[i]; if (!p || !p.sd) return; if ((G.now() - p.t0) / 1000 < p.dur) return;
     const g = D.IT[p.sd].g, lv = S.arts['植'].lv; const n = 2 + U.ri(0, 2) + Math.floor(lv / 3);

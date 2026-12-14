@@ -93,17 +93,19 @@ const UI = {
     cave() {
       const cc = Sys.caveCost(S.cave.lv), vc = Sys.veinCost(S.cave.vein);
       const seeds = Object.keys(S.inv).filter(k => D.IT[k] && D.IT[k].t === 'seed');
+      const top = Math.min(9, S.arts['植'].lv + 1), as = S.autoSeed || [];
+      const autoSel = i => `<label class="mute" style="font-size:12px">自動 <select data-a="autoSeed" data-x="${i}"><option value="">不自動</option><option value="best" ${as[i] === 'best' ? 'selected' : ''}>最高可種</option>${Array.from({ length: top }, (_, g) => 's' + (g + 1)).map(s => `<option value="${s}" ${as[i] === s ? 'selected' : ''}>${D.IT[s].n}（${Inv.n(s)}）</option>`).join('')}</select></label>`;
       const plots = S.plots.map((p, i) => {
-        if (!p.sd) return `<div class="card plot"><b>藥田 ${i + 1}</b><span class="mute">空置</span>${seeds.length ? `<select data-a="plant" data-x="${i}"><option value="">播種……</option>${seeds.map(s => `<option value="${s}">${D.IT[s].n}（${Inv.n(s)}）</option>`).join('')}</select>` : '<span class="mute">無種子</span>'}</div>`;
+        if (!p.sd) return `<div class="card plot"><b>藥田 ${i + 1}</b><span class="mute">空置</span>${seeds.length ? `<select data-a="plant" data-x="${i}"><option value="">播種……</option>${seeds.map(s => `<option value="${s}">${D.IT[s].n}（${Inv.n(s)}）</option>`).join('')}</select>` : '<span class="mute">無種子</span>'}${autoSel(i)}</div>`;
         const left = p.dur - (G.now() - p.t0) / 1000;
-        return `<div class="card plot"><b>藥田 ${i + 1}</b>${UI.ic('h' + D.IT[p.sd].g)}<div class="prog" style="width:100%"><i style="width:${U.cl((1 - left / p.dur) * 100, 0, 100)}%"></i></div>${left > 0 ? `<span class="mute">${U.t(left)} 後成熟</span>` : UI.btn('harvest', i, '採收', 'gold sm')}</div>`;
+        return `<div class="card plot"><b>藥田 ${i + 1}</b>${UI.ic('h' + D.IT[p.sd].g)}<div class="prog" style="width:100%"><i style="width:${U.cl((1 - left / p.dur) * 100, 0, 100)}%"></i></div>${left > 0 ? `<span class="mute">${U.t(left)} 後成熟</span>` : UI.btn('harvest', i, '採收', 'gold sm')}${autoSel(i)}</div>`;
       }).join('');
       const dis = S.dis.map((d, i) => `<div class="card"><div class="hd"><b>${d.n}</b><span class="chip">資質 ${d.tal}</span></div><span class="mute">${D.ST[Math.min(d.lv, D.MAXST)].n}　傳承 ${d.inh} 次</span><select data-a="job" data-x="${i}">${[['herb', '採藥'], ['ore', '挖礦'], ['cult', '閉關']].map(j => `<option value="${j[0]}" ${d.job === j[0] ? 'selected' : ''}>${j[1]}</option>`).join('')}</select></div>`).join('');
       return `<h2>洞府 ${UI.q('cave')}</h2><div class="grid">
         <div class="card"><div class="hd"><b>洞府第 ${S.cave.lv} 層</b></div><span class="mute">藥田 ${S.plots.length}　弟子上限 ${Math.min(8, S.cave.lv)}　修煉 +${(S.cave.lv - 1) * 5}%</span>${S.cave.lv < 9 ? `<div class="row">${UI.need(cc.o)} <span class="it ${S.ls >= cc.ls ? '' : 'bad'}">靈石 ${U.f(cc.ls)}</span></div>${UI.btn('caveUp', '', '擴建', 'sm')}` : ''}</div>
         <div class="card"><div class="hd"><b>靈脈 ${S.cave.vein ? D.PIN[S.cave.vein - 1] : '無'}</b></div><span class="mute">修煉 +${S.cave.vein * 12}%，藥田生長 +${S.cave.vein * 10}%</span>${S.cave.vein < 9 ? `<div class="row">${UI.need(vc.c)} <span class="it ${S.ls >= vc.ls ? '' : 'bad'}">靈石 ${U.f(vc.ls)}</span></div>${UI.btn('veinUp', '', '引脈', 'sm')}` : ''}</div>
         <div class="card"><div class="hd"><b>聚靈陣 ${S.cave.gather}/3</b></div><span class="mute">${D.FORM.f_gather.d}</span>${UI.btn('gather', '', '佈陣（持有 ' + Inv.n('f_gather') + '）', 'sm', !Inv.n('f_gather') || S.cave.gather >= 3)}</div></div>
-        <h2>藥園</h2><div class="grid">${plots}</div>
+        <h2>藥園 ${UI.q('autoSeed')}</h2><div class="card"><label class="row"><input type="checkbox" data-a="opt" data-x="seedBuy" ${S.opt.seedBuy ? 'checked' : ''}> 自動播種時種子不足，向坊市購買（靈石須有售價三倍以上）</label></div><div class="grid">${plots}</div>
         <h2>弟子 ${UI.q('dis')}</h2><div class="grid">${dis}<div class="card"><b>收徒</b><span class="mute">靈石 ${U.f(Sys.disCost())}</span>${UI.btn('recruit', '', '開山收徒', 'sm', S.dis.length >= Math.min(8, S.cave.lv))}</div></div>`;
     },
     craft() {
@@ -271,6 +273,7 @@ const UI = {
     else if (a === 'form') S.formOn = el.value || null;
     else if (a === 'pup') S.pupOn = +el.value;
     else if (a === 'plant') { if (el.value) Sys.plant(+x, el.value); }
+    else if (a === 'autoSeed') { if (!S.autoSeed) S.autoSeed = []; S.autoSeed[+x] = el.value; Sys.autoFarm(); }
     else if (a === 'job') S.dis[+x].job = el.value;
     else return;
     UI.render();
