@@ -23,12 +23,12 @@ const G = { now: () => (G.simNow != null ? G.simNow : Date.now()), listeners: []
 
 function newState() {
   const t = G.now();
-  const roll = U.r() < .45 ? 5 : 4; // 靈根差：開局必為四或五靈根
+  const roll = 4; // 開局固定四靈根（同原著韓立），之後可用洗髓丹洗練
   const els = D.ELEM.slice().sort(() => U.r() - .5).slice(0, roll);
   const ARTS = {}; D.ARTS.forEach(a => ARTS[a] = { lv: 1, x: 0 });
   return {
     v: 1, name: '韓立', created: t, last: t, age: 16, st: 0, exp: 0,
-    root: { q: roll === 5 ? 5 : 4, el: els }, ls: 60, inv: { p_heal: 3, h1: 2, s1: 2, paper: 2 },
+    root: { q: 4, el: els }, ls: 60, inv: { p_heal: 3, h1: 2, s1: 2, paper: 2 },
     tox: 0, demon: 0, injury: 0, reb: 0, lifeB: 0, lifeP: {},
     tech: { k1: 0 }, main: 'k1', ins: 0, inherit: 0,
     body: 0, soul: { id: null, lv: 0, x: 0 },
