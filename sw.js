@@ -1,6 +1,6 @@
 /* 離線快取：先連網取最新版，連不上時改用快取，因此更新遊戲後重新整理即可拿到新版 */
-const C = 'fanren-v3';
-const PRE = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', "img/b_bear.webp","img/b_bird.webp","img/b_boar.webp","img/b_hero_side.webp","img/b_snake.webp","img/b_spider.webp","img/b_toad.webp","img/b_wolf.webp","img/hero.webp","img/idle.webp","img/reg0.webp","img/reg1.webp","img/reg2.webp","img/reg3.webp","img/reg4.webp","img/reg5.webp","img/reg6.webp","img/reg7.webp","img/reg8.webp","img/sect.webp","js/art.js","js/assets.js","js/audio.js","js/battle.js","js/beasts.js","js/core.js","js/data.js","js/fanren.js","js/sim.js","js/story.js","js/sys.js","js/ui.js"];
+const C = 'fanren-v4';
+const PRE = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', "img/b_bear.webp","img/b_bird.webp","img/b_boar.webp","img/b_hero_side.webp","img/b_snake.webp","img/b_spider.webp","img/b_toad.webp","img/b_wolf.webp","img/b_lizard.webp","img/b_golem.webp","img/b_demon.webp","img/hero.webp","img/idle.webp","img/reg0.webp","img/reg1.webp","img/reg2.webp","img/reg3.webp","img/reg4.webp","img/reg5.webp","img/reg6.webp","img/reg7.webp","img/reg8.webp","img/sect.webp","js/art.js","js/assets.js","js/audio.js","js/battle.js","js/beasts.js","js/core.js","js/data.js","js/fanren.js","js/sim.js","js/story.js","js/sys.js","js/ui.js"];
 self.addEventListener('install', e => { e.waitUntil(caches.open(C).then(c => c.addAll(PRE)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== C).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', e => {

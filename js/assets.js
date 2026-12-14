@@ -11,6 +11,7 @@ const ASSETS = {
   b_hero_side: 'img/b_hero_side.webp',
   b_wolf: 'img/b_wolf.webp', b_boar: 'img/b_boar.webp', b_bird: 'img/b_bird.webp', b_snake: 'img/b_snake.webp',
   b_spider: 'img/b_spider.webp', b_toad: 'img/b_toad.webp', b_bear: 'img/b_bear.webp',
+  b_lizard: 'img/b_lizard.webp', b_golem: 'img/b_golem.webp', b_demon: 'img/b_demon.webp',
   reg5: 'img/reg5.webp', reg6: 'img/reg6.webp', reg7: 'img/reg7.webp', reg8: 'img/reg8.webp',
 };
 window.ASSETS = ASSETS;
@@ -43,7 +44,7 @@ Art.pic = k => { const u = ASSETS[k]; if (!u) return null; let p = Art.pics[k]; 
     g.restore();
   };
   /* 戰鬥妖獸：彩繪圖＋程序動作。h＝圖高（以 s 為單位），face＝原圖朝向（-1 朝左），fly＝浮空 */
-  const BS = { wolf: { h: 36 }, boar: { h: 36 }, bird: { h: 40, fly: 1 }, snake: { h: 50 }, spider: { h: 30 }, toad: { h: 31 }, bear: { h: 44 } };
+  const BS = { wolf: { h: 36 }, boar: { h: 36 }, bird: { h: 40, fly: 1 }, snake: { h: 30 }, spider: { h: 30 }, toad: { h: 31 }, bear: { h: 44 }, lizard: { h: 28 }, golem: { h: 50 }, demon: { h: 44 } };
   const b0 = Art.beast;
   Art.beast = function (g, kind, x, y, s, dir, st = {}, col, elite) {
     const cfg = !col && BS[kind], im = cfg && Art.pic('b_' + kind);
