@@ -305,7 +305,7 @@ D.ACH.push(['劍成', '煉成七十二口青竹蜂雲劍', () => QZ.n() >= 72], 
   const sk = F.skMult; F.skMult = function (id) { const m = sk.call(F, id); return id === 'rain' ? m * (1 + [0, .15, .3, .5][QZ.tier(QZ.n())]) : m; };
   // 啼魂獸降低參悟心魔機率：參悟前暫時以亂數修正
   const tt = Sys.techTry; Sys.techTry = function (id, cb) { const t = TH.get(); if (!t) return tt.call(Sys, id, cb); const r0 = U.r, cut = t.lv * .02; let first = true; U.r = () => { const v = r0(); if (first) { first = false; return Math.min(.999, v + cut); } return v; }; try { return tt.call(Sys, id, cb); } finally { U.r = r0; } };
-  const pd = UI.P.dao; UI.P.dao = () => QZ.card() + pd();
+  UI.P.daoSk = () => QZ.card(); // 青竹蜂雲劍放在功法分頁的「神通」子頁（強化大庚劍陣）
   const pp = UI.P.pet; UI.P.pet = () => TH.card() + pp();
   const act = UI.act; UI.act = function (a, x, el) {
     if (a === 'qzForge') { QZ.forge(); UI.render(); return; }

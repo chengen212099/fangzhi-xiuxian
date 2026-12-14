@@ -5,7 +5,7 @@ Object.defineProperty(Element.prototype, '_set', { set(h) { if (this._h !== h) {
 const $ = id => document.getElementById(id);
 const UI = {
   kanji: { cult: '修', dao: '法', realm: '境', cave: '府', craft: '藝', pet: '獸', sect: '宗', mkt: '市', bag: '囊', story: '傳', road: '途' },
-  tab: 'cult', sub: { craft: '丹' }, down: false, sel: {},
+  tab: 'cult', sub: { craft: '丹', dao: '神通' }, down: false, sel: {},
   tabs: [['cult', '修煉'], ['dao', '功法'], ['realm', '秘境'], ['cave', '洞府'], ['craft', '百藝'], ['pet', '靈獸'], ['sect', '宗門'], ['mkt', '坊市'], ['bag', '行囊'], ['road', '道途']],
   ic: (id, n) => `<span class="it"><img alt="" src="${Art.icon(id)}">${U.esc(Inv.name(id))}${n != null ? '×' + n : ''}</span>`,
   need(m) { return Object.entries(m).map(([k, v]) => `<span class="it src ${Inv.n(k) >= v ? '' : 'bad'}" data-a="where" data-x="${k}" role="button" tabindex="0"><img alt="" src="${Art.icon(k)}">${U.esc(Inv.name(k))} ${Inv.n(k)}/${v}</span>`).join(' '); },
@@ -13,6 +13,7 @@ const UI = {
   btn: (a, x, t, cls = '', dis = false) => `<button class="${cls}" data-a="${a}" data-x="${x}"${dis ? ' disabled' : ''}>${t}</button>`,
   toast(m) { const d = document.createElement('div'); d.textContent = m; $('toast').appendChild(d); setTimeout(() => d.remove(), 2600); },
   petCore: {},
+  skNew: () => D.SK.some(K => S.st >= K.req && !(S.sk[K.id] || 0) && (K.id !== 'art' || S.gear.length) && (() => { const c = Sys.skCost(K.id); return S.ls >= c.ls && Inv.has(c.c); })()),
   modal(html) { $('mbox').innerHTML = html + '<div class="row" style="margin-top:14px;justify-content:flex-end"><button data-a="close">收起</button></div>'; $('modal').style.display = 'flex'; },
   close() { $('modal').style.display = 'none'; },
   askName() { // 第一次進入：自訂角色名字
@@ -71,10 +72,16 @@ const UI = {
       const soul = D.SOUL.map(s => `<div class="card"><div class="hd"><b>${s.n}</b>${S.soul.id === s.id ? `<span class="chip">第 ${S.soul.lv} 重</span>` : ''}</div><span class="mute">${s.d}</span>${S.soul.id === s.id ? `<div class="prog"><i style="width:${U.cl(S.soul.x / Sys.soulReq(S.soul.lv) * 100, 0, 100)}%"></i></div>` : UI.btn('soul', s.id, S.soul.id ? '散功改修' : '觀想此圖', 'ghost sm', S.st < 2)}</div>`).join('');
       const sk = D.SK.map(k => { const L = S.sk[k.id] || 0, c = Sys.skCost(k.id), ok = S.st >= k.req;
         return `<div class="card"><div class="hd"><b>${k.n}</b><span class="chip">${L} 重</span></div><span class="mute">${k.d}</span>${ok ? (L < 10 ? `<div class="row">${UI.need(c.c)} <span class="it ${S.ls >= c.ls ? '' : 'bad'}">靈石 ${U.f(c.ls)}</span></div>${UI.btn('sk', k.id, L ? '精進' : '習得', 'sm')}` : '') : `<span class="mute">需 ${D.ST[k.req].n}</span>`}</div>`; }).join('');
-      return `<h2>神通 ${UI.q('battle')}<span class="mute">戰鬥時自動施放</span></h2><div class="grid">${sk}</div>
-      <h2>功法 ${UI.q('tech')}<span class="mute">悟道點 ${U.f(S.ins)}　心魔 ${Math.round(S.demon)}</span></h2><div class="grid">${T}</div>
-      <h2>法體 ${UI.q('body')}</h2><div class="card"><div class="hd"><b>淬體第 ${S.body} 重</b><span class="mute">此境上限 ${bmax} 重</span></div><span class="mute">氣血 +${S.body * 15}%、攻擊 +${S.body * 4}%、減傷 ${S.body * 3}%</span><div class="row">${UI.need(bc)} <span class="it ${S.ls >= bls ? '' : 'bad'}">靈石 ${U.f(bls)}</span></div><div class="row">${UI.btn('body', '', '淬體（' + U.pct(Math.max(.35, .8 - .05 * S.body)) + '）', 'gold', S.body >= bmax)}</div></div>
-      <h2>神魂觀想 ${UI.q('soul')}</h2><div class="grid">${soul}</div>`;
+      const subs = ['神通', '功法', '法體', '神魂'], cur = subs.includes(UI.sub.dao) ? UI.sub.dao : '神通';
+      const bar = `<div class="row" style="position:sticky;top:0;z-index:3;background:var(--bg);padding:6px 0;margin-bottom:4px">${subs.map(x => `<button class="sm ${x === cur ? 'gold' : 'ghost'}${x === '神通' && UI.skNew() ? ' dot' : ''}" data-a="dsub" data-x="${x}">${x === '法體' ? '淬體' : x}</button>`).join('')}</div>`;
+      const part = {
+        神通: `<h2>神通 ${UI.q('battle')}<span class="mute">戰鬥時自動施放</span></h2><div class="grid">${sk}</div>` + (UI.P.daoSk ? UI.P.daoSk() : ''),
+        功法: `<h2>功法 ${UI.q('tech')}<span class="mute">悟道點 ${U.f(S.ins)}　心魔 ${Math.round(S.demon)}</span></h2><div class="grid">${T}</div>`,
+        法體: `<h2>法體 ${UI.q('body')}</h2><div class="card"><div class="hd"><b>淬體第 ${S.body} 重</b><span class="mute">此境上限 ${bmax} 重</span></div><span class="mute">氣血 +${S.body * 15}%、攻擊 +${S.body * 4}%、減傷 ${S.body * 3}%</span><div class="row">${UI.need(bc)} <span class="it ${S.ls >= bls ? '' : 'bad'}">靈石 ${U.f(bls)}</span></div><div class="row">${UI.btn('body', '', '淬體（' + U.pct(Math.max(.35, .8 - .05 * S.body)) + '）', 'gold', S.body >= bmax)}</div></div>
+`,
+        神魂: `<h2>神魂觀想 ${UI.q('soul')}</h2><div class="grid">${soul}</div>`,
+      };
+      return bar + part[cur];
     },
     realm() {
       const un = Sys.unlockedReg();
@@ -182,7 +189,7 @@ const UI = {
     if (Bat.rs && Bat.cv && !Bat.cv.width && Bat.cv.getBoundingClientRect().width) Bat.rs(); // 由隱藏轉為顯示時重算畫布大小
     if (UI.down) return;
     { const a = document.activeElement; if (a && a.matches && a.matches('main select, main textarea')) return; } // 選單或輸入框開著時不重繪，否則會被關掉
-    const skNew = D.SK.some(K => S.st >= K.req && !(S.sk[K.id] || 0) && (K.id !== 'art' || S.gear.length) && (() => { const c = Sys.skCost(K.id); return S.ls >= c.ls && Inv.has(c.c); })());
+    const skNew = UI.skNew();
     $('tabs').innerHTML = UI.tabs.map(([k, n]) => `<button class="${k === UI.tab ? 'on' : ''}${k === 'dao' && skNew ? ' dot' : ''}" data-a="tab" data-x="${k}" aria-label="${n}"><i aria-hidden="true">${UI.kanji[k] || n[0]}</i><span>${n}</span></button>`).join('');
     $('panel').innerHTML = UI.P[UI.tab]();
     UI.bar();
@@ -251,6 +258,7 @@ const UI = {
       case 'harvest': Sys.harvest(n); break;
       case 'recruit': Sys.recruit(); break;
       case 'sub': UI.sub.craft = x; break;
+      case 'dsub': UI.sub.dao = x; window.scrollTo(0, Math.min(scrollY, $('panel').getBoundingClientRect().top + scrollY - 60)); break;
       case 'craft': Sys.craft(n, 1); break;
       case 'craft5': Sys.craft(n, 5); break;
       case 'equip': Sys.equip(n); break;
