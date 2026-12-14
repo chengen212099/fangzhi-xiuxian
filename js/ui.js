@@ -172,6 +172,9 @@ const UI = {
     },
   },
   render() {
+    // 秘境掛機的戰鬥畫面只在「秘境」分頁顯示；首領、天劫等戰鬥不論分頁都顯示
+    document.body.classList.toggle('hideStage', !!Bat.B && Bat.B.kind === 'rt' && !Bat.B.over && UI.tab !== 'realm');
+    if (Bat.rs && Bat.cv && !Bat.cv.width && Bat.cv.getBoundingClientRect().width) Bat.rs(); // 由隱藏轉為顯示時重算畫布大小
     if (UI.down) return;
     { const a = document.activeElement; if (a && a.matches && a.matches('main select, main textarea')) return; } // 選單或輸入框開著時不重繪，否則會被關掉
     $('tabs').innerHTML = UI.tabs.map(([k, n]) => `<button class="${k === UI.tab ? 'on' : ''}" data-a="tab" data-x="${k}" aria-label="${n}"><i aria-hidden="true">${UI.kanji[k] || n[0]}</i><span>${n}</span></button>`).join('');

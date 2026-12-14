@@ -11,7 +11,7 @@ const Bat = {
   init(cv) {
     this.cv = cv; this.g = cv.getContext('2d'); this.buf = Art.mk(256, 256); this.bg = this.buf.getContext('2d');
     const rs = () => { const d = Math.min(2, devicePixelRatio || 1), r = cv.getBoundingClientRect(); this.W = r.width; this.H = r.height; cv.width = Math.round(r.width * d); cv.height = Math.round(r.height * d); this.g.setTransform(d, 0, 0, d, 0, 0); };
-    this.ro = new ResizeObserver(rs); this.ro.observe(cv); rs();
+    this.rs = rs; this.ro = new ResizeObserver(rs); this.ro.observe(cv); rs();
     cv.addEventListener('pointerdown', e => { this.drag = { x: e.clientX, y: e.clientY, look: this.cam.look, px: this.cam.px, py: this.cam.py }; cv.setPointerCapture(e.pointerId); });
     cv.addEventListener('pointermove', e => { if (!this.drag) return; const dx = e.clientX - this.drag.x, dy = e.clientY - this.drag.y;
       if (S.opt.view === 'fp') { this.cam.look = this.drag.look - dx / this.W * 2.4; this.cam.lookT = 3; } else { this.cam.px = this.drag.px - dx / this.cam.z; this.cam.py = this.drag.py - dy / (this.cam.z * .62); this.cam.lookT = 3; } });

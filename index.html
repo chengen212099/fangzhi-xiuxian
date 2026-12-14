@@ -58,6 +58,7 @@ main{padding:10px 12px 24px}
 .wrap{max-width:1180px;margin:0 auto}
 #stage{position:relative;height:clamp(240px,44vh,540px);flex:none;background:#1a2420;overflow:hidden;touch-action:pan-y;margin:8px 12px 4px;border-radius:22px;border:1px solid rgba(226,165,58,.4);box-shadow:0 8px 28px rgba(0,0,0,.45)}
 body.fight #stage{height:clamp(320px,66vh,760px)}
+@media(max-width:999px){body.hideStage #stage{display:none}}
 @media(min-width:1000px){body{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(400px,1fr);grid-template-rows:auto auto 1fr;align-items:start}#top,#bar{grid-column:1/-1}#stage{position:sticky;top:10px;grid-column:1;grid-row:3;height:calc(100dvh - 270px)!important;min-height:360px}main{grid-column:2;grid-row:3}#tabs{justify-content:center}}
 #cv{width:100%;height:100%;display:block}
 .ov{position:absolute;display:flex;gap:6px;flex-wrap:wrap}
