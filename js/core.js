@@ -151,8 +151,7 @@ function advance(dt, mode) { // mode: 'on' 線上打坐, 'bat' 戰鬥中, 'off' 
 }
 G.tick = function (dt) {
   daily();
-  const inBat = window.Bat && Bat.active();
-  advance(dt, inBat ? 'bat' : 'on');
+  advance(dt, 'on'); // 線上不論打坐或秘境戰鬥，修煉皆為全速
   Sys.autoFarm(); Sys.dispTick();
   Sys.mktTick();
   Sys.achCheck();

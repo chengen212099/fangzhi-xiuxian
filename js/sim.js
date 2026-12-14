@@ -25,7 +25,7 @@ const Sim = {
     const ng = Sim.need(); let b = Sim.pick();
     if (ng && b && ng - 1 !== b.r && ng - 1 <= Sys.unlockedReg()) { const r = ng - 1, st = F.stats(), dps = Sim.dps(st), n = F.enemy(r, 0, 0, 'wolf'); b = { r, d: 0, kps: Math.min(1 / 2.6, dps / n.hp * .9), v: 0 }; } if (!b) { G.simNow += sec * 1000; advance(sec, 'on'); return; }
     const bag = { ls: 0, exp: 0, items: {}, pets: [], r: b.r }, n = Math.floor(sec * b.kps);
-    const steps = 6; for (let s = 0; s < steps; s++) { G.simNow += sec / steps * 1000; advance(sec / steps, 'bat'); }
+    const steps = 6; for (let s = 0; s < steps; s++) { G.simNow += sec / steps * 1000; advance(sec / steps, 'on'); }
     for (let i = 0; i < n; i++) { const e = U.r() < F.eliteRate(b.r, b.d); Sys.killLoot(b.r, b.d, e, U.pick(D.REG[b.r].beasts), bag); }
     if (Inv.n('p_heal')) Inv.take({ p_heal: Math.min(Inv.n('p_heal'), Math.ceil(sec / 400)) });
     S.depthMax[b.r] = Math.max(S.depthMax[b.r], b.d); S.stat.maxDepth = Math.max(S.stat.maxDepth, b.d);

@@ -31,13 +31,13 @@ const UI = {
   },
   /* ---------- 頂部 ---------- */
   bar() {
-    const st = D.ST[S.st], req = F.req(S.st), lm = F.lifeMax(), bat = Bat.active() && Bat.B.kind === 'rt', warn = S.age > lm * .85;
-    const rate = F.rate() * (bat ? .25 : 1), left = S.st >= D.MAXST ? 0 : Math.max(0, req - S.exp) / Math.max(1e-9, rate);
+    const st = D.ST[S.st], req = F.req(S.st), lm = F.lifeMax(), warn = S.age > lm * .85;
+    const rate = F.rate(), left = S.st >= D.MAXST ? 0 : Math.max(0, req - S.exp) / Math.max(1e-9, rate);
     const nx = D.ST[S.st + 1];
     $('bar').innerHTML = `<div class="who"><b class="nm">${U.esc(S.name)}</b><span class="rp">${st.n}</span><span class="mute">${D.RANK[S.sect.rank].n}</span>
       <span class="res"><span title="靈石"><i class="gem"></i>${U.f(S.ls)}</span><span title="宗門貢獻"><i class="coin"></i>${U.f(S.sect.con)}</span><span class="pw">戰力 ${U.f(F.power())}</span></span></div>
       <div><div class="pl"><span>修為${nx ? '（距' + nx.n + (S.exp >= req ? '：可衝關' : '約 ' + U.t(left)) + '）' : ''}</span><b>${U.f(S.exp)} / ${U.f(req)}</b></div><div class="prog"><i style="width:${U.cl(S.exp / req * 100, 0, 100)}%"></i></div></div>
-      <div class="meta"><span>修煉 <b>${U.f(rate)}</b>/秒${bat ? '（戰鬥中二成五）' : ''}</span><span>靈根 <b>${S.root.el.join('')}${D.ROOTQ[S.root.q].n}</b></span><span class="${warn ? 'bad' : ''}">壽元 <b>${Math.floor(S.age)}</b>/${lm} 載</span>` +
+      <div class="meta"><span>修煉 <b>${U.f(rate)}</b>/秒</span><span>靈根 <b>${S.root.el.join('')}${D.ROOTQ[S.root.q].n}</b></span><span class="${warn ? 'bad' : ''}">壽元 <b>${Math.floor(S.age)}</b>/${lm} 載</span>` +
       (S.demon >= 1 ? `<span class="${S.demon > 50 ? 'bad' : ''}">心魔 <b>${Math.round(S.demon)}</b></span>` : '') + (S.tox >= 1 ? `<span>丹毒 <b>${Math.round(S.tox)}</b></span>` : '') + (S.injury > 0 ? `<span class="bad">傷勢 ${U.t(S.injury)}</span>` : '') + (S.reb ? `<span>宿慧 ${S.reb} 層</span>` : '') + '</div>';
     $('sect').textContent = D.SECT;
     for (const b of $('vseg').children) b.classList.toggle('on', b.dataset.x === (S.opt.view === 'fp' ? 'fp' : 'tp'));
