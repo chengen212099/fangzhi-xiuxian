@@ -70,10 +70,10 @@ const UI = {
       const soul = D.SOUL.map(s => `<div class="card"><div class="hd"><b>${s.n}</b>${S.soul.id === s.id ? `<span class="chip">第 ${S.soul.lv} 重</span>` : ''}</div><span class="mute">${s.d}</span>${S.soul.id === s.id ? `<div class="prog"><i style="width:${U.cl(S.soul.x / Sys.soulReq(S.soul.lv) * 100, 0, 100)}%"></i></div>` : UI.btn('soul', s.id, S.soul.id ? '散功改修' : '觀想此圖', 'ghost sm', S.st < 2)}</div>`).join('');
       const sk = D.SK.map(k => { const L = S.sk[k.id] || 0, c = Sys.skCost(k.id), ok = S.st >= k.req;
         return `<div class="card"><div class="hd"><b>${k.n}</b><span class="chip">${L} 重</span></div><span class="mute">${k.d}</span>${ok ? (L < 10 ? `<div class="row">${UI.need(c.c)} <span class="it ${S.ls >= c.ls ? '' : 'bad'}">靈石 ${U.f(c.ls)}</span></div>${UI.btn('sk', k.id, L ? '精進' : '習得', 'sm')}` : '') : `<span class="mute">需 ${D.ST[k.req].n}</span>`}</div>`; }).join('');
-      return `<h2>功法 ${UI.q('tech')}<span class="mute">悟道點 ${U.f(S.ins)}　心魔 ${Math.round(S.demon)}</span></h2><div class="grid">${T}</div>
+      return `<h2>神通 ${UI.q('battle')}<span class="mute">戰鬥時自動施放</span></h2><div class="grid">${sk}</div>
+      <h2>功法 ${UI.q('tech')}<span class="mute">悟道點 ${U.f(S.ins)}　心魔 ${Math.round(S.demon)}</span></h2><div class="grid">${T}</div>
       <h2>法體 ${UI.q('body')}</h2><div class="card"><div class="hd"><b>淬體第 ${S.body} 重</b><span class="mute">此境上限 ${bmax} 重</span></div><span class="mute">氣血 +${S.body * 15}%、攻擊 +${S.body * 4}%、減傷 ${S.body * 3}%</span><div class="row">${UI.need(bc)} <span class="it ${S.ls >= bls ? '' : 'bad'}">靈石 ${U.f(bls)}</span></div><div class="row">${UI.btn('body', '', '淬體（' + U.pct(Math.max(.35, .8 - .05 * S.body)) + '）', 'gold', S.body >= bmax)}</div></div>
-      <h2>神魂觀想 ${UI.q('soul')}</h2><div class="grid">${soul}</div>
-      <h2>神通 ${UI.q('battle')}</h2><div class="grid">${sk}</div>`;
+      <h2>神魂觀想 ${UI.q('soul')}</h2><div class="grid">${soul}</div>`;
     },
     realm() {
       const un = Sys.unlockedReg();
@@ -177,7 +177,8 @@ const UI = {
     if (Bat.rs && Bat.cv && !Bat.cv.width && Bat.cv.getBoundingClientRect().width) Bat.rs(); // 由隱藏轉為顯示時重算畫布大小
     if (UI.down) return;
     { const a = document.activeElement; if (a && a.matches && a.matches('main select, main textarea')) return; } // 選單或輸入框開著時不重繪，否則會被關掉
-    $('tabs').innerHTML = UI.tabs.map(([k, n]) => `<button class="${k === UI.tab ? 'on' : ''}" data-a="tab" data-x="${k}" aria-label="${n}"><i aria-hidden="true">${UI.kanji[k] || n[0]}</i><span>${n}</span></button>`).join('');
+    const skNew = D.SK.some(K => S.st >= K.req && !(S.sk[K.id] || 0) && (K.id !== 'art' || S.gear.length) && (() => { const c = Sys.skCost(K.id); return S.ls >= c.ls && Inv.has(c.c); })());
+    $('tabs').innerHTML = UI.tabs.map(([k, n]) => `<button class="${k === UI.tab ? 'on' : ''}${k === 'dao' && skNew ? ' dot' : ''}" data-a="tab" data-x="${k}" aria-label="${n}"><i aria-hidden="true">${UI.kanji[k] || n[0]}</i><span>${n}</span></button>`).join('');
     $('panel').innerHTML = UI.P[UI.tab]();
     UI.bar();
   },
