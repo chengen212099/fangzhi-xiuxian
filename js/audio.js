@@ -41,9 +41,9 @@ const Snd = (() => {
   /* ---------- 音效 ---------- */
   const FX = {
     click() { tone(sfxBus, { f: 1250, type: 'sine', peak: .05, dec: .05 }); },
-    hit(crit) { const r = 1 + (Math.random() - .5) * .12; tone(sfxBus, { f: (crit ? 520 : 380) * r, f2: (crit ? 260 : 200) * r, type: 'sine', a: .003, peak: crit ? .16 : .1, dec: .12 }); noise(sfxBus, { type: 'lowpass', f: 1400, peak: crit ? .06 : .035, dec: .04 }); if (crit) tone(sfxBus, { f: 1318 * r, type: 'sine', t: .02, peak: .04, dec: .4, wet: .5 }); },
-    kill(big) { tone(sfxBus, { f: big ? 110 : 150, f2: big ? 55 : 80, type: 'sine', peak: big ? .3 : .16, dec: big ? .4 : .2 }); const c = U.pick([[784, 1175], [880, 1318], [698, 1047]]); c.forEach((f, i) => tone(sfxBus, { f, type: 'sine', t: .04 + i * .07, a: .004, peak: big ? .07 : .045, dec: .5, wet: .6 })); },
-    hurt() { tone(sfxBus, { f: 180, f2: 110, type: 'triangle', peak: .1, dec: .18 }); noise(sfxBus, { type: 'lowpass', f: 500, peak: .06, dec: .1 }); },
+    hit(crit) { const r = 1 + (Math.random() - .5) * .12; tone(sfxBus, { f: (crit ? 720 : 560) * r, f2: (crit ? 480 : 400) * r, type: 'sine', a: .002, peak: crit ? .11 : .07, dec: .06 }); noise(sfxBus, { type: 'lowpass', f: 1400, peak: crit ? .06 : .035, dec: .04 }); if (crit) tone(sfxBus, { f: 1318 * r, type: 'sine', t: .02, peak: .04, dec: .4, wet: .5 }); },
+    kill(big) { tone(sfxBus, { f: big ? 330 : 440, f2: big ? 220 : 300, type: 'sine', a: .002, peak: big ? .12 : .07, dec: .08 }); const c = U.pick([[784, 1175], [880, 1318], [698, 1047]]); c.forEach((f, i) => tone(sfxBus, { f, type: 'sine', t: .04 + i * .07, a: .004, peak: big ? .07 : .045, dec: .5, wet: .6 })); },
+    hurt() { tone(sfxBus, { f: 300, f2: 200, type: 'triangle', peak: .07, dec: .1 }); noise(sfxBus, { type: 'lowpass', f: 500, peak: .06, dec: .1 }); },
     sword() { noise(sfxBus, { f: 1200, f2: 2600, q: 1.5, a: .02, peak: .045, dec: .14 }); tone(sfxBus, { f: 988, type: 'sine', t: .03, peak: .03, dec: .3, wet: .5 }); },
     fire() { noise(sfxBus, { type: 'lowpass', f: 300, f2: 1500, peak: .2, a: .06, dec: .45 }); tone(sfxBus, { f: 160, f2: 300, type: 'triangle', peak: .05, a: .03, dec: .35 }); },
     thunder(big) { noise(sfxBus, { type: 'lowpass', f: 2200, peak: big ? .25 : .15, dec: .05 }); noise(sfxBus, { type: 'lowpass', f: 1000, f2: 60, t: .03, peak: big ? .5 : .28, dec: big ? 1.4 : .7, wet: .5 }); tone(sfxBus, { f: 60, f2: 30, t: .03, peak: big ? .45 : .22, dec: big ? 1.1 : .55 }); },
@@ -71,7 +71,7 @@ const Snd = (() => {
     const fight = window.Bat && Bat.active(), spb = fight ? .42 : .62; // 每拍秒數
     while (nextT < ctx.currentTime + .25) {
       const t = nextT - ctx.currentTime;
-      if (fight) { if (beat % 4 === 0) tone(bgmBus, { f: 80, f2: 50, t, a: .01, peak: .18, dec: .35 }); else if (beat % 4 === 2) tone(bgmBus, { f: 110, f2: 70, t, a: .01, peak: .08, dec: .25 }); }
+      if (fight && beat % 4 === 0) tone(bgmBus, { f: 520, f2: 380, type: 'sine', t, a: .002, peak: .06, dec: .07 });
       const pDensity = fight ? .45 : .42;
       if (Math.random() < pDensity) { deg = U.cl(deg + U.pick([-2, -1, -1, 1, 1, 2, 0]), 3, 11); pluck(bgmBus, note(deg), t, fight ? .1 : .12, .6); if (Math.random() < .25) pluck(bgmBus, note(deg - 3), t + spb * .5, .06, .6); }
       if (!fight && beat % 32 === 0 && Math.random() < .6) { // 竹笛長音
@@ -90,7 +90,7 @@ const Snd = (() => {
   const start = () => {
     if (started || G.sim) return; if (!init()) return; started = true;
     if (ctx.state === 'suspended') ctx.resume();
-    nextT = ctx.currentTime + .3; startDrone(); timer = setInterval(step, 100);
+    nextT = ctx.currentTime + .3; timer = setInterval(step, 100);
   };
   return { play, start, apply, opt, get on() { return started; } };
 })();
