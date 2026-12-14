@@ -93,7 +93,8 @@ const Snd = (() => {
     if (ctx.state === 'suspended') ctx.resume();
     nextT = ctx.currentTime + .3; timer = setInterval(step, 100);
   };
-  return { play, start, apply, opt, get on() { return started; } };
+  const test = k => { start(); if (!ctx) return; if (ctx.state === 'suspended') ctx.resume(); try { FX[k](k === 'hit' || k === 'kill' || k === 'thunder' ? false : undefined); } catch (e) { } };
+  return { play, start, apply, opt, test, get on() { return started; } };
 })();
 
 /* ---------- 接入 ---------- */
@@ -114,7 +115,8 @@ const Snd = (() => {
   { const o = log; log = function (m, c) { const r = o.apply(this, arguments); if (!G.sim) { if (c === 'up' && /突破|晉入|斬破|奪魁|攻破/.test(m)) Snd.play('up'); else if (c === 'bad' && /失敗|反噬|重創|敗退|止步/.test(m)) Snd.play('fail'); } return r; }; }
   { const o = Story.open; Story.open = function (...a) { Snd.play('page'); return o.apply(this, a); }; }
   // 設定：道途分頁＋頂部喇叭鍵
-  const pr = UI.P.road; UI.P.road = () => { const o = Snd.opt(); return `<h2>聲音</h2><div class="card"><div class="row" style="flex-wrap:wrap;gap:12px"><label><input type="checkbox" data-a="sndOpt" data-x="sfx" ${o.sfx ? 'checked' : ''}> 音效</label><label><input type="checkbox" data-a="sndOpt" data-x="hitSfx" ${o.hitSfx !== false ? 'checked' : ''}> 攻擊打擊聲</label><label><input type="checkbox" data-a="sndOpt" data-x="bgm" ${o.bgm ? 'checked' : ''}> 背景音樂</label><label>音量 <input type="range" min="0" max="100" value="${Math.round(o.vol * 100)}" data-a="sndVol" style="vertical-align:middle;width:140px"></label></div><span class="mute" style="font-size:12px">聲音由程式即時合成。瀏覽器規定須先點一下畫面才會出聲。</span></div>` + pr(); };
+  const pr = UI.P.road; UI.P.road = () => { const o = Snd.opt(); return `<h2>聲音</h2><div class="card"><div class="row" style="flex-wrap:wrap;gap:12px"><label><input type="checkbox" data-a="sndOpt" data-x="sfx" ${o.sfx ? 'checked' : ''}> 音效</label><label><input type="checkbox" data-a="sndOpt" data-x="hitSfx" ${o.hitSfx !== false ? 'checked' : ''}> 攻擊打擊聲</label><label><input type="checkbox" data-a="sndOpt" data-x="bgm" ${o.bgm ? 'checked' : ''}> 背景音樂</label><label>音量 <input type="range" min="0" max="100" value="${Math.round(o.vol * 100)}" data-a="sndVol" style="vertical-align:middle;width:140px"></label></div><div style="margin-top:8px"><span class="mute" style="font-size:12px">試聽（覺得哪個奇怪，告訴 Claude 名稱就好）：</span><div class="row" style="flex-wrap:wrap;gap:6px;margin-top:4px">${[['hit', '打中'], ['kill', '擊殺'], ['coin', '撿靈石'], ['hurt', '受傷'], ['sword', '飛劍'], ['fire', '火鴉'], ['thunder', '雷法'], ['shield', '護盾'], ['rain', '劍雨'], ['art', '法寶'], ['up', '突破'], ['fail', '失敗'], ['page', '翻頁'], ['click', '點擊']].map(([k, n]) => `<button class="ghost sm" data-a="sndTest" data-x="${k}">${n}</button>`).join('')}</div></div><span class="mute" style="font-size:12px">聲音由程式即時合成。瀏覽器規定須先點一下畫面才會出聲。</span></div>` + pr(); };
+  document.addEventListener('click', e => { const b = e.target.closest('[data-a="sndTest"]'); if (b) { e.stopPropagation(); Snd.test(b.dataset.x); } }, true);
   document.addEventListener('change', e => { const el = e.target; if (el.dataset.a === 'sndOpt') { Snd.opt()[el.dataset.x] = el.checked; Snd.start(); Snd.apply(); Save.write(); } });
   document.addEventListener('input', e => { const el = e.target; if (el.dataset.a === 'sndVol') { Snd.opt().vol = el.value / 100; Snd.apply(); } });
   document.addEventListener('change', e => { if (e.target.dataset.a === 'sndVol') Save.write(); });
