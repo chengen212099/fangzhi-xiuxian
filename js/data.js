@@ -129,16 +129,16 @@ D.SOUL = [
 ];
 
 /* 秘境九處：環境法則 law */
-D.REG = [
-  { n: '彩霞山', st: 0, law: 'calm', ld: '靈氣平和：無特殊法則。', sky: ['#efe6d2', '#d9cdb4'], ground: '#cfc4aa', ink: '#4c5a55', acc: '#c8743a', beasts: ['wolf', 'boar', 'bird'] },
-  { n: '血色禁地', st: 6, law: 'poison', ld: '毒瘴：每秒損失 0.6% 氣血；精英噴毒。', sky: ['#dfe3cf', '#b9c2a3'], ground: '#a9b08e', ink: '#3e4a36', acc: '#7d9a3c', beasts: ['snake', 'spider', 'toad'] },
-  { n: '昆吾山', st: 13, law: 'frost', ld: '寒霜：移動速度 -25%，妖獸攻速 -10%。', sky: ['#eef1f2', '#cfd8dc'], ground: '#e3e6e3', ink: '#46586a', acc: '#5d86a8', beasts: ['bear', 'wolf', 'bird'] },
-  { n: '虛天殿', st: 17, law: 'fire', ld: '灼燒：雙方火屬傷害 +25%，受擊附帶灼燒。', sky: ['#e9d3bd', '#c99a7a'], ground: '#7a5a48', ink: '#3a2620', acc: '#d4572a', beasts: ['lizard', 'boar', 'bird'] },
-  { n: '墜魔谷', st: 21, law: 'thunder', ld: '天雷：隨機落雷，敵我皆傷。', sky: ['#d9d7d6', '#9fa3ab'], ground: '#8e9088', ink: '#2c3138', acc: '#8a7fd1', beasts: ['golem', 'snake', 'bird'] },
-  { n: '亂星海', st: 25, law: 'mist', ld: '迷霧：視野縮小，精英比例 +10%。', sky: ['#d7dcd4', '#a9b5a6'], ground: '#6f7f66', ink: '#25302a', acc: '#6c9c7e', beasts: ['spider', 'wolf', 'demon'] },
-  { n: '大晉古戰場', st: 29, law: 'sword', ld: '劍意：雙方暴擊率 +15%。', sky: ['#e6e0d5', '#b7ab98'], ground: '#a99c84', ink: '#3b352c', acc: '#b9a46a', beasts: ['golem', 'demon', 'bird'] },
-  { n: '血天大陸', st: 33, law: 'blood', ld: '血月：妖獸攻擊吸血 10%；掉落 +30%。', sky: ['#e3c9c2', '#9c5a52'], ground: '#5e3a36', ink: '#2a1414', acc: '#b8333a', beasts: ['demon', 'bear', 'lizard'] },
-  { n: '外星海', st: 37, law: 'void', ld: '虛空：靈潮湧動，擊殺修為 +50%，妖獸閃避 +10%。', sky: ['#d8d8e6', '#6f6f96'], ground: '#3f4060', ink: '#161630', acc: '#c7b46a', beasts: ['demon', 'golem', 'snake'] },
+D.REG = [ // 依原作行程排序；tex＝地面貼圖、bi＝首領圖的編號（隨主題搬動，與排序無關）
+  { n: '彩霞山', st: 0, tex: 0, bi: 0, law: 'calm', ld: '靈氣平和：無特殊法則。', sky: ['#efe6d2', '#d9cdb4'], ground: '#cfc4aa', ink: '#4c5a55', acc: '#c8743a', beasts: ['wolf', 'boar', 'bird'] },
+  { n: '血色禁地', st: 6, tex: 1, bi: 1, law: 'poison', ld: '毒瘴：每秒損失 0.6% 氣血；精英噴毒。', sky: ['#dfe3cf', '#b9c2a3'], ground: '#a9b08e', ink: '#3e4a36', acc: '#7d9a3c', beasts: ['snake', 'spider', 'toad'] },
+  { n: '亂星海', st: 13, tex: 5, bi: 5, law: 'mist', ld: '海霧：視野縮小，精英比例 +10%。', sky: ['#d7dcd4', '#a9b5a6'], ground: '#6f7f66', ink: '#25302a', acc: '#6c9c7e', beasts: ['spider', 'snake', 'demon'] },
+  { n: '墜魔谷', st: 17, tex: 6, bi: 6, law: 'sword', ld: '古戰劍意：上古修士與古魔在此死戰，雙方暴擊率 +15%。', sky: ['#e6e0d5', '#b7ab98'], ground: '#a99c84', ink: '#3b352c', acc: '#b9a46a', beasts: ['golem', 'demon', 'bird'] },
+  { n: '慕蘭草原', st: 21, tex: 2, bi: 2, law: 'frost', ld: '朔風：北地苦寒，移動速度 -25%，妖獸攻速 -10%。', sky: ['#eef1f2', '#cfd8dc'], ground: '#e3e6e3', ink: '#46586a', acc: '#5d86a8', beasts: ['bear', 'wolf', 'bird'] },
+  { n: '風元大陸', st: 25, tex: 3, bi: 3, law: 'fire', ld: '地火：雙方火屬傷害 +25%，受擊附帶灼燒。', sky: ['#e9d3bd', '#c99a7a'], ground: '#7a5a48', ink: '#3a2620', acc: '#d4572a', beasts: ['lizard', 'boar', 'bird'] },
+  { n: '雷鳴大陸', st: 29, tex: 4, bi: 4, law: 'thunder', ld: '天雷：隨機落雷，敵我皆傷。', sky: ['#d9d7d6', '#9fa3ab'], ground: '#8e9088', ink: '#2c3138', acc: '#8a7fd1', beasts: ['golem', 'snake', 'bird'] },
+  { n: '血天大陸', st: 33, tex: 7, bi: 7, law: 'blood', ld: '血月：妖獸攻擊吸血 10%；掉落 +30%。', sky: ['#e3c9c2', '#9c5a52'], ground: '#5e3a36', ink: '#2a1414', acc: '#b8333a', beasts: ['demon', 'bear', 'lizard'] },
+  { n: '魔界', st: 37, tex: 8, bi: 8, law: 'void', ld: '魔氣：靈潮湧動，擊殺修為 +50%，妖獸閃避 +10%。', sky: ['#d8d8e6', '#6f6f96'], ground: '#3f4060', ink: '#161630', acc: '#c7b46a', beasts: ['demon', 'golem', 'snake'] },
 ];
 D.BEAST = {
   wolf: { n: '赤目風狼', body: 'quad', col: '#5c615e', spd: 1.15 }, boar: { n: '鐵甲山豬', body: 'quad', col: '#6b5444', spd: .85, tank: 1 },
@@ -147,7 +147,7 @@ D.BEAST = {
   bear: { n: '玄冰熊', body: 'quad', col: '#7d8890', spd: .8, tank: 1 }, lizard: { n: '地火蜥', body: 'quad', col: '#8a3e26', spd: 1 },
   golem: { n: '古修傀儡', body: 'golem', col: '#6e6a62', spd: .7, tank: 1 }, demon: { n: '魔化修士', body: 'demon', col: '#4a2a3a', spd: 1.1 },
 };
-D.BOSS = ['赤目狼王', '墨蛟王', '玄冰熊王', '地火蜥王', '虛天殿守殿傀儡', '血玉蛛后', '古戰場劍傀', '血天魔將', '元剎聖祖分身'];
+D.BOSS = ['赤目狼王', '墨蛟王', '血玉蛛后', '古魔劍傀', '玄冰熊王', '地火蜥王', '雷鳴古傀', '血天魔將', '元剎聖祖分身'];
 D.GIANT = { n: '上古遺種・山岳巨獸', body: 'giant', col: '#3b3632' };
 
 /* 靈獸血脈 */

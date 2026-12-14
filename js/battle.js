@@ -306,7 +306,7 @@ const Bat = {
   boss(r) {
     const E = F.enemy(r, 14, true, 'boss');
     const left = 3 - (S.farm.b ? S.farm.b[r] || 0 : 0);
-    this.startTB({ name: D.BOSS[r], kind: Art.pic('b_boss' + r) ? 'boss' + r : D.REG[r].beasts[0], hp: E.hp * 1.5, atk: E.atk * 1.2, scale: 2.4, boss: 1, r,
+    this.startTB({ name: D.BOSS[r], kind: Art.pic('b_boss' + D.REG[r].bi) ? 'boss' + D.REG[r].bi : D.REG[r].beasts[0], hp: E.hp * 1.5, atk: E.atk * 1.2, scale: 2.4, boss: 1, r,
       onEnd: (win) => {
         if (!S.farm.b) S.farm.b = [0, 0, 0, 0, 0, 0, 0, 0, 0];
         if (!win) { log('不敵' + D.BOSS[r] + '，暫且退去。', 'bad'); return; }
@@ -370,7 +370,7 @@ const Bat = {
     else if (B.kind === 'trib') this.drawTrib(g, W, H, fp);
     g.restore();
     // 夜墨調色：與深色介面一致，地面壓暗、亮部保留
-    const ph = window.ASSETS && (B ? B.kind === 'rt' && !fp && Art.pic('reg' + B.r) : !fp && Art.pic('idle'));
+    const ph = window.ASSETS && (B ? B.kind === 'rt' && !fp && Art.pic('reg' + D.REG[B.r].tex) : !fp && Art.pic('idle'));
     g.globalCompositeOperation = 'multiply'; g.fillStyle = B && B.kind === 'trib' ? 'rgb(200,200,210)' : ph ? 'rgb(232,236,230)' : 'rgb(150,166,152)'; g.fillRect(0, 0, W, H);
     g.globalCompositeOperation = 'soft-light'; const lg = g.createRadialGradient(W / 2, H * .45, 0, W / 2, H * .45, Math.max(W, H) * .7); lg.addColorStop(0, 'rgba(255,236,190,.55)'); lg.addColorStop(1, 'rgba(0,0,0,.5)'); g.fillStyle = lg; g.fillRect(0, 0, W, H);
     g.globalCompositeOperation = 'source-over';
