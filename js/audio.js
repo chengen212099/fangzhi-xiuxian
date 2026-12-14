@@ -10,13 +10,14 @@ const Snd = (() => {
     if (ctx || G.sim) return ctx;
     const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null;
     ctx = new AC(); master = ctx.createGain(); master.connect(ctx.destination);
-    sfxBus = ctx.createGain(); bgmBus = ctx.createGain(); sfxBus.connect(master); bgmBus.connect(master);
+    sfxBus = ctx.createGain(); bgmBus = ctx.createGain(); bgmBus.connect(master);
+    { const lp = ctx.createBiquadFilter(), cp = ctx.createDynamicsCompressor(); lp.type = 'lowpass'; lp.frequency.value = 3800; lp.Q.value = .5; cp.threshold.value = -22; cp.knee.value = 12; cp.ratio.value = 4; cp.attack.value = .004; cp.release.value = .2; sfxBus.connect(lp); lp.connect(cp); cp.connect(master); }
     // 簡易殘響：兩條回授延遲線
     rev = ctx.createGain(); rev.gain.value = .22;
     for (const [t, fb] of [[.13, .38], [.29, .3]]) { const d = ctx.createDelay(1), f = ctx.createGain(), lp = ctx.createBiquadFilter(); d.delayTime.value = t; f.gain.value = fb; lp.type = 'lowpass'; lp.frequency.value = 2400; rev.connect(d); d.connect(lp); lp.connect(f); f.connect(d); lp.connect(master); }
     apply(); return ctx;
   };
-  const apply = () => { if (!ctx) return; const o = opt(), t = ctx.currentTime; master.gain.setTargetAtTime(o.vol, t, .05); sfxBus.gain.setTargetAtTime(o.sfx ? 1 : 0, t, .05); bgmBus.gain.setTargetAtTime(o.bgm ? .5 : 0, t, .3); };
+  const apply = () => { if (!ctx) return; const o = opt(), t = ctx.currentTime; master.gain.setTargetAtTime(o.vol, t, .05); sfxBus.gain.setTargetAtTime(o.sfx ? .7 : 0, t, .05); bgmBus.gain.setTargetAtTime(o.bgm ? .5 : 0, t, .3); };
   const noiseBuf = () => { if (noiseBuf.b) return noiseBuf.b; const n = ctx.sampleRate, b = ctx.createBuffer(1, n, n), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1; return (noiseBuf.b = b); };
   /* ---------- 基本音源 ---------- */
   const env = (g, t, a, peak, dec) => { g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(peak, t + a); g.gain.exponentialRampToValueAtTime(.0001, t + a + dec); };
@@ -40,23 +41,23 @@ const Snd = (() => {
   /* ---------- 音效 ---------- */
   const FX = {
     click() { tone(sfxBus, { f: 1250, type: 'sine', peak: .05, dec: .05 }); },
-    hit(crit) { noise(sfxBus, { f: crit ? 3200 : 2400, q: 2, peak: crit ? .22 : .13, dec: .07 }); tone(sfxBus, { f: crit ? 1900 : 1400, f2: 700, type: 'triangle', peak: crit ? .12 : .06, dec: .09 }); if (crit) tone(sfxBus, { f: 2600, type: 'sine', t: .02, peak: .06, dec: .35, wet: .4 }); },
-    kill(big) { noise(sfxBus, { type: 'lowpass', f: 900, f2: 120, peak: big ? .45 : .25, dec: big ? .5 : .28, wet: .3 }); tone(sfxBus, { f: big ? 90 : 140, f2: 45, peak: big ? .5 : .28, dec: big ? .45 : .22 }); const c = [1568, 2093]; c.forEach((f, i) => tone(sfxBus, { f, type: 'sine', t: .05 + i * .06, peak: .05, dec: .25, wet: .5 })); },
-    hurt() { tone(sfxBus, { f: 220, f2: 90, type: 'sawtooth', peak: .1, dec: .16 }); noise(sfxBus, { type: 'lowpass', f: 600, peak: .14, dec: .12 }); },
-    sword() { noise(sfxBus, { f: 1800, f2: 5200, q: 4, peak: .08, dec: .16 }); },
-    fire() { noise(sfxBus, { type: 'lowpass', f: 400, f2: 2600, peak: .3, a: .05, dec: .45 }); tone(sfxBus, { f: 160, f2: 320, type: 'sawtooth', peak: .05, a: .03, dec: .35 }); },
-    thunder(big) { noise(sfxBus, { type: 'highpass', f: 3000, peak: big ? .5 : .32, dec: .06 }); noise(sfxBus, { type: 'lowpass', f: 1600, f2: 60, t: .03, peak: big ? .7 : .4, dec: big ? 1.6 : .8, wet: .5 }); tone(sfxBus, { f: 60, f2: 30, t: .03, peak: big ? .6 : .3, dec: big ? 1.2 : .6 }); },
+    hit(crit) { const r = 1 + (Math.random() - .5) * .12; tone(sfxBus, { f: (crit ? 520 : 380) * r, f2: (crit ? 260 : 200) * r, type: 'sine', a: .003, peak: crit ? .16 : .1, dec: .12 }); noise(sfxBus, { type: 'lowpass', f: 1400, peak: crit ? .06 : .035, dec: .04 }); if (crit) tone(sfxBus, { f: 1318 * r, type: 'sine', t: .02, peak: .04, dec: .4, wet: .5 }); },
+    kill(big) { tone(sfxBus, { f: big ? 110 : 150, f2: big ? 55 : 80, type: 'sine', peak: big ? .3 : .16, dec: big ? .4 : .2 }); const c = U.pick([[784, 1175], [880, 1318], [698, 1047]]); c.forEach((f, i) => tone(sfxBus, { f, type: 'sine', t: .04 + i * .07, a: .004, peak: big ? .07 : .045, dec: .5, wet: .6 })); },
+    hurt() { tone(sfxBus, { f: 180, f2: 110, type: 'triangle', peak: .1, dec: .18 }); noise(sfxBus, { type: 'lowpass', f: 500, peak: .06, dec: .1 }); },
+    sword() { noise(sfxBus, { f: 1200, f2: 2600, q: 1.5, a: .02, peak: .045, dec: .14 }); tone(sfxBus, { f: 988, type: 'sine', t: .03, peak: .03, dec: .3, wet: .5 }); },
+    fire() { noise(sfxBus, { type: 'lowpass', f: 300, f2: 1500, peak: .2, a: .06, dec: .45 }); tone(sfxBus, { f: 160, f2: 300, type: 'triangle', peak: .05, a: .03, dec: .35 }); },
+    thunder(big) { noise(sfxBus, { type: 'lowpass', f: 2200, peak: big ? .25 : .15, dec: .05 }); noise(sfxBus, { type: 'lowpass', f: 1000, f2: 60, t: .03, peak: big ? .5 : .28, dec: big ? 1.4 : .7, wet: .5 }); tone(sfxBus, { f: 60, f2: 30, t: .03, peak: big ? .45 : .22, dec: big ? 1.1 : .55 }); },
     shield() { [523, 784, 1047].forEach((f, i) => tone(sfxBus, { f, type: 'sine', t: i * .05, a: .02, peak: .08, dec: .9, wet: .6 })); },
-    rain() { for (let i = 0; i < 9; i++) noise(sfxBus, { f: 2200 + i * 300, f2: 6000, q: 5, t: i * .07, peak: .07, dec: .12 }); },
+    rain() { for (let i = 0; i < 7; i++) tone(sfxBus, { f: note(8 + (i % 4)), type: 'sine', t: i * .08, a: .004, peak: .045, dec: .35, wet: .6 }); noise(sfxBus, { f: 1500, f2: 3000, q: 1, a: .1, peak: .04, dec: .5 }); },
     art() { tone(sfxBus, { f: 110, f2: 55, peak: .35, dec: .5 }); [659, 988].forEach((f, i) => tone(sfxBus, { f, type: 'triangle', t: .05 + i * .07, peak: .07, dec: .8, wet: .6 })); },
     up() { [587, 698, 880, 1175, 1397].forEach((f, i) => pluck(sfxBus, f, i * .09, .16, .7)); tone(sfxBus, { f: 147, type: 'sine', a: .2, peak: .12, dec: 2.2, wet: .4 }); },
     fail() { [440, 392, 330, 294].forEach((f, i) => pluck(sfxBus, f, i * .14, .13, .5)); },
-    coin() { tone(sfxBus, { f: 2093, type: 'sine', peak: .05, dec: .12 }); tone(sfxBus, { f: 2637, type: 'sine', t: .05, peak: .05, dec: .2, wet: .3 }); },
+    coin() { tone(sfxBus, { f: 1568, type: 'sine', peak: .025, dec: .12 }); tone(sfxBus, { f: 2093, type: 'sine', t: .05, peak: .025, dec: .2, wet: .3 }); },
     page() { noise(sfxBus, { f: 3000, f2: 1200, q: .7, a: .02, peak: .05, dec: .18 }); },
   };
   const play = (k, ...a) => {
     if (G.sim || !started || !ctx || !opt().sfx || document.hidden) return;
-    const now = performance.now(), gap = { hit: 90, coin: 90, kill: 60, hurt: 120, sword: 150, click: 40 }[k] || 0;
+    const now = performance.now(), gap = { hit: 170, coin: 400, kill: 180, hurt: 300, sword: 220, fire: 300, thunder: 300, rain: 400, click: 40 }[k] || 0;
     if (gap && now - (last[k] || 0) < gap) return; last[k] = now;
     try { FX[k](...a); } catch (e) { }
   };
@@ -67,11 +68,11 @@ const Snd = (() => {
   let deg = 5;
   const step = () => {
     if (!ctx || !opt().bgm || document.hidden) return;
-    const fight = window.Bat && Bat.active(), spb = fight ? .32 : .62; // 每拍秒數
+    const fight = window.Bat && Bat.active(), spb = fight ? .42 : .62; // 每拍秒數
     while (nextT < ctx.currentTime + .25) {
       const t = nextT - ctx.currentTime;
-      if (fight) { if (beat % 4 === 0) { tone(bgmBus, { f: 95, f2: 45, t, peak: .35, dec: .3 }); noise(bgmBus, { type: 'lowpass', f: 300, t, peak: .12, dec: .12 }); } else if (beat % 2 === 0) noise(bgmBus, { f: 1800, q: 3, t, peak: .04, dec: .05 }); }
-      const pDensity = fight ? .55 : .42;
+      if (fight) { if (beat % 4 === 0) tone(bgmBus, { f: 80, f2: 50, t, a: .01, peak: .18, dec: .35 }); else if (beat % 4 === 2) tone(bgmBus, { f: 110, f2: 70, t, a: .01, peak: .08, dec: .25 }); }
+      const pDensity = fight ? .45 : .42;
       if (Math.random() < pDensity) { deg = U.cl(deg + U.pick([-2, -1, -1, 1, 1, 2, 0]), 3, 11); pluck(bgmBus, note(deg), t, fight ? .1 : .12, .6); if (Math.random() < .25) pluck(bgmBus, note(deg - 3), t + spb * .5, .06, .6); }
       if (!fight && beat % 32 === 0 && Math.random() < .6) { // 竹笛長音
         const f = note(U.pick([7, 8, 9, 10])), o = ctx.createOscillator(), lfo = ctx.createOscillator(), lg = ctx.createGain(), g = ctx.createGain(), at = ctx.currentTime + t;
@@ -84,7 +85,7 @@ const Snd = (() => {
   };
   const startDrone = () => {
     if (drone || !ctx) return; drone = ctx.createGain(); drone.gain.value = .05; const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 500; drone.connect(lp); lp.connect(bgmBus);
-    for (const [f, d] of [[73.4, 0], [110, 4], [73.4, -6]]) { const o = ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f; o.detune.value = d; o.connect(drone); o.start(); }
+    for (const [f, d] of [[73.4, 0], [110, 4], [73.4, -6]]) { const o = ctx.createOscillator(); o.type = 'triangle'; o.frequency.value = f; o.detune.value = d; o.connect(drone); o.start(); }
   };
   const start = () => {
     if (started || G.sim) return; if (!init()) return; started = true;
