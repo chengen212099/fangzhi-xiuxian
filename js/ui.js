@@ -77,7 +77,7 @@ const UI = {
     },
     realm() {
       const un = Sys.unlockedReg();
-      const opt = `<div class="card"><div class="row"><label class="row"><input type="checkbox" data-a="opt" data-x="deeper" ${S.opt.deeper ? 'checked' : ''}> 每斬十五妖自動深入</label><label class="row"><input type="checkbox" data-a="opt" data-x="stopNoPill" ${S.opt.stopNoPill ? 'checked' : ''}> 無丹低血安全撤退</label>
+      const opt = `<div class="card"><div class="row"><label class="row"><input type="checkbox" data-a="opt" data-x="deeper" ${S.opt.deeper ? 'checked' : ''}> 每斬十五妖自動深入</label><label class="row"><input type="checkbox" data-a="opt" data-x="stopNoPill" ${S.opt.stopNoPill ? 'checked' : ''}> 無丹低血安全撤退</label><label class="row"><input type="checkbox" data-a="opt" data-x="afk" ${S.opt.afk !== false ? 'checked' : ''}> 離開遊戲時繼續掛機 ${UI.q('afk')}</label>
         <label class="row">服丹線 <select data-a="healAt">${[.3, .4, .5, .6].map(v => `<option value="${v}" ${S.opt.healAt === v ? 'selected' : ''}>${v * 100}%</option>`).join('')}</select></label>
         <label class="row">腳下陣法 <select data-a="form"><option value="">無</option>${['f_kill', 'f_guard'].filter(f => Inv.n(f)).map(f => `<option value="${f}" ${S.formOn === f ? 'selected' : ''}>${D.FORM[f].n}</option>`).join('')}</select></label>
         <label class="row">傀儡 <select data-a="pup"><option value="-1">無</option>${S.pups.map((p, i) => `<option value="${i}" ${S.pupOn === i ? 'selected' : ''}>${D.PUP[p].n}</option>`).join('')}</select></label></div>
@@ -295,9 +295,13 @@ const UI = {
     S = Save.load() || newState();
     Sys.mktTick(); daily();
     if (!S.sect.tasks.length) Sys.genTasks();
-    let pendTxt = ''; { const p = S.pend; delete S.pend; if (p && p.bag) { Sys.bankBag(p.bag, 1, '秘境'); pendTxt = `上次在${p.n}斬妖 ${p.kills} 隻、深入第 ${p.d} 層時離開，該趟戰利品已自動結算：靈石 ${U.f(p.bag.ls)}、修為 ${U.f(p.bag.exp)}${Object.keys(p.bag.items).length ? '，另有材料若干' : ''}。`; log(pendTxt, 'up'); Save.write(); } }
-    const off = offline();
+    let pendTxt = '', afk = null; { const p = S.pend; delete S.pend; if (p && p.bag) {
+      Sys.bankBag(p.bag, 1, '秘境'); pendTxt = `上次在${p.n}斬妖 ${p.kills} 隻後離開，該趟戰利品已自動結算：靈石 ${U.f(p.bag.ls)}、修為 ${U.f(p.bag.exp)}${Object.keys(p.bag.items).length ? '，另有材料若干' : ''}。`;
+      if (p.r !== undefined && S.opt.afk !== false) { afk = { r: p.r, d: p.d || 0, kpm: p.kpm }; const sec = (G.now() - S.last) / 1000; if (sec >= 60) { const bag = Sys.afkFarm(afk, sec); Sys.bankBag(bag, 1, '掛機'); pendTxt += Sys.afkTxt(afk, bag); } }
+      log(pendTxt, 'up'); } } // 不在此存檔：存檔會更新離線起算時間
+    const off = offline(!!afk && (G.now() - S.last) / 1000 >= 60);
     UI.init(); Bat.init($('cv'));
+    if (afk && afk.r <= Sys.unlockedReg()) setTimeout(() => { if (!Bat.B) { Bat.startRT(afk.r); if (Bat.B) Bat.B.d = afk.d; } }, 300); // 自動重返秘境
     UI.render();
     if (!S.nameSet) UI.askName();
     else if (off) UI.modal(`<h3>出關</h3><p>${off.txt}</p>${pendTxt ? `<p>${pendTxt}</p>` : ''}`);
@@ -312,7 +316,8 @@ const UI = {
       if (sv >= 10) { sv = 0; Save.write(); }
       if (bk >= 600) { bk = 0; Save.backup(); }
     }, 250);
-    addEventListener('visibilitychange', () => { if (document.hidden) Save.write(); else { const o = offline(); if (o) { last = Date.now(); UI.modal(`<h3>出關</h3><p>${o.txt}</p>`); } } });
+    addEventListener('visibilitychange', () => { if (document.hidden) Save.write(); else { const B = Bat.B, sec = (G.now() - S.last) / 1000; let at = ''; if (B && B.kind === 'rt' && !B.over && sec >= 60 && S.opt.afk !== false) { const a = { r: B.r, d: B.d, kpm: B.t > 60 ? B.kills / B.t * 60 : 10 }, bag = Sys.afkFarm(a, sec); B.kills += bag.n; at = Sys.afkTxt(a, bag) + '（已併入本趟行囊，撤退時一併結算）'; const T = B.bag; T.ls += bag.ls; T.exp += bag.exp; for (const k in bag.items) T.items[k] = (T.items[k] || 0) + bag.items[k]; T.pets.push(...bag.pets); }
+      const o = offline(!!at); if (o) { last = Date.now(); UI.modal(`<h3>出關</h3><p>${o.txt}</p>${at ? `<p>${at}</p>` : ''}`); } } });
     addEventListener('pagehide', () => Save.write());
     window.claude?.hot?.snapshot?.(() => S);
   };

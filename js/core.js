@@ -125,7 +125,7 @@ function daily() {
 
 /* ---- 主時間推進（線上與離線共用）---- */
 function advance(dt, mode) { // mode: 'on' 線上打坐, 'bat' 戰鬥中, 'off' 離線
-  const eff = mode === 'off' ? .5 : mode === 'bat' ? .25 : 1;
+  const eff = mode === 'off' ? (G.afkOff ? .25 : .5) : mode === 'bat' ? .25 : 1; // 離線掛機秘境時，閉關修為減半
   // 修為
   if (S.st < D.MAXST || S.exp < F.req(S.st)) {
     const g = F.rate() * dt * eff; S.exp += g; S.stat.expGot += g; led('exp:打坐', g);
@@ -160,17 +160,17 @@ G.tick = function (dt) {
 };
 
 /* ---- 離線結算 ---- */
-function offline() {
+function offline(afk) {
   const now = G.now(); let dt = (now - S.last) / 1000;
   if (dt < 30) return null;
   const capped = Math.min(dt, 12 * 3600);
   const e0 = S.exp, st0 = S.st, ls0 = S.ls, inv0 = JSON.stringify(S.inv);
   let left = capped;
-  while (left > 0) { const step = Math.min(60, left); advance(step, 'off'); left -= step; }
+  G.afkOff = !!afk; try { while (left > 0) { const step = Math.min(60, left); advance(step, 'off'); left -= step; } } finally { G.afkOff = false; }
   Sys.dispTick();
   S.last = now;
   const gained = S.st > st0 ? '突破至 ' + D.ST[S.st].n : '修為 +' + U.f(S.exp - e0);
-  return { dt, capped, txt: '閉關 ' + U.t(dt) + (dt > capped ? '（僅計 12 小時）' : '') + '，以五成效率結算：' + gained + (S.ls !== ls0 ? '，靈石 ' + (S.ls - ls0 >= 0 ? '+' : '') + U.f(S.ls - ls0) : '') + '。' };
+  return { dt, capped, txt: '閉關 ' + U.t(dt) + (dt > capped ? '（僅計 12 小時）' : '') + (afk ? '，邊斬妖邊修煉，以兩成半效率結算：' : '，以五成效率結算：') + gained + (S.ls !== ls0 ? '，靈石 ' + (S.ls - ls0 >= 0 ? '+' : '') + U.f(S.ls - ls0) : '') + '。' };
 }
 
 /* ---- 存檔 ---- */
@@ -181,7 +181,7 @@ const Save = {
   set(k, v) { try { localStorage.setItem(k, v); return true; } catch (e) { Save.ok = false; return false; } },
   write() { if (G.sim) return; S.last = G.now();
     // 秘境中存檔時，一併記下尚未結算的戰利品；若遊戲被關掉，下次開啟時自動補結算
-    const B = typeof Bat !== 'undefined' && Bat.B; if (B && B.kind === 'rt' && !B.over) S.pend = { bag: B.bag, n: D.REG[B.r].n, d: B.d, kills: B.kills }; else delete S.pend;
+    const B = typeof Bat !== 'undefined' && Bat.B; if (B && B.kind === 'rt' && !B.over) S.pend = { bag: B.bag, n: D.REG[B.r].n, r: B.r, d: B.d, kills: B.kills, kpm: B.t > 60 ? B.kills / B.t * 60 : 10 }; else delete S.pend;
     Save.set(KEY, JSON.stringify(S)); delete S.pend; },
   backup() { if (G.sim) return; const i = Math.floor(G.now() / 6e5) % 3; Save.set(KEY + '_bak' + i, JSON.stringify({ t: G.now(), s: S })); },
   backups() { const r = []; for (let i = 0; i < 3; i++) { const v = Save.get(KEY + '_bak' + i); if (v) try { const o = JSON.parse(v); r.push({ i, t: o.t, st: o.s.st }); } catch (e) { } } return r.sort((a, b) => b.t - a.t); },

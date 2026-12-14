@@ -41,10 +41,10 @@ const Snd = (() => {
   /* ---------- 音效 ---------- */
   const FX = {
     click() { tone(sfxBus, { f: 1250, type: 'sine', peak: .05, dec: .05 }); },
-    hit(crit) { const r = 1 + (Math.random() - .5) * .12; tone(sfxBus, { f: (crit ? 720 : 560) * r, f2: (crit ? 480 : 400) * r, type: 'sine', a: .002, peak: crit ? .11 : .07, dec: .06 }); noise(sfxBus, { type: 'lowpass', f: 1400, peak: crit ? .06 : .035, dec: .04 }); if (crit) tone(sfxBus, { f: 1318 * r, type: 'sine', t: .02, peak: .04, dec: .4, wet: .5 }); },
+    hit(crit) { const r = 1 + (Math.random() - .5) * .1; tone(sfxBus, { f: 200 * r, f2: 130 * r, type: 'triangle', a: .004, peak: crit ? .07 : .04, dec: .05 }); if (crit) tone(sfxBus, { f: 1047 * r, type: 'sine', t: .02, a: .01, peak: .025, dec: .35, wet: .5 }); },
     kill(big) { tone(sfxBus, { f: big ? 330 : 440, f2: big ? 220 : 300, type: 'sine', a: .002, peak: big ? .12 : .07, dec: .08 }); const c = U.pick([[784, 1175], [880, 1318], [698, 1047]]); c.forEach((f, i) => tone(sfxBus, { f, type: 'sine', t: .04 + i * .07, a: .004, peak: big ? .07 : .045, dec: .5, wet: .6 })); },
     hurt() { tone(sfxBus, { f: 300, f2: 200, type: 'triangle', peak: .07, dec: .1 }); noise(sfxBus, { type: 'lowpass', f: 500, peak: .06, dec: .1 }); },
-    sword() { noise(sfxBus, { f: 1200, f2: 2600, q: 1.5, a: .02, peak: .045, dec: .14 }); tone(sfxBus, { f: 988, type: 'sine', t: .03, peak: .03, dec: .3, wet: .5 }); },
+    sword() { noise(sfxBus, { type: 'lowpass', f: 900, f2: 1600, a: .03, peak: .03, dec: .12 }); },
     fire() { noise(sfxBus, { type: 'lowpass', f: 300, f2: 1500, peak: .2, a: .06, dec: .45 }); tone(sfxBus, { f: 160, f2: 300, type: 'triangle', peak: .05, a: .03, dec: .35 }); },
     thunder(big) { noise(sfxBus, { type: 'lowpass', f: 2200, peak: big ? .25 : .15, dec: .05 }); noise(sfxBus, { type: 'lowpass', f: 1000, f2: 60, t: .03, peak: big ? .5 : .28, dec: big ? 1.4 : .7, wet: .5 }); tone(sfxBus, { f: 60, f2: 30, t: .03, peak: big ? .45 : .22, dec: big ? 1.1 : .55 }); },
     shield() { [523, 784, 1047].forEach((f, i) => tone(sfxBus, { f, type: 'sine', t: i * .05, a: .02, peak: .08, dec: .9, wet: .6 })); },
@@ -57,7 +57,8 @@ const Snd = (() => {
   };
   const play = (k, ...a) => {
     if (G.sim || !started || !ctx || !opt().sfx || document.hidden) return;
-    const now = performance.now(), gap = { hit: 170, coin: 400, kill: 180, hurt: 300, sword: 220, fire: 300, thunder: 300, rain: 400, click: 40 }[k] || 0;
+    if ((k === 'hit' || k === 'sword') && opt().hitSfx === false) return;
+    const now = performance.now(), gap = { hit: 260, coin: 400, kill: 180, hurt: 300, sword: 400, fire: 300, thunder: 300, rain: 400, click: 40 }[k] || 0;
     if (gap && now - (last[k] || 0) < gap) return; last[k] = now;
     try { FX[k](...a); } catch (e) { }
   };
@@ -113,7 +114,7 @@ const Snd = (() => {
   { const o = log; log = function (m, c) { const r = o.apply(this, arguments); if (!G.sim) { if (c === 'up' && /突破|晉入|斬破|奪魁|攻破/.test(m)) Snd.play('up'); else if (c === 'bad' && /失敗|反噬|重創|敗退|止步/.test(m)) Snd.play('fail'); } return r; }; }
   { const o = Story.open; Story.open = function (...a) { Snd.play('page'); return o.apply(this, a); }; }
   // 設定：道途分頁＋頂部喇叭鍵
-  const pr = UI.P.road; UI.P.road = () => { const o = Snd.opt(); return `<h2>聲音</h2><div class="card"><div class="row" style="flex-wrap:wrap;gap:12px"><label><input type="checkbox" data-a="sndOpt" data-x="sfx" ${o.sfx ? 'checked' : ''}> 音效</label><label><input type="checkbox" data-a="sndOpt" data-x="bgm" ${o.bgm ? 'checked' : ''}> 背景音樂</label><label>音量 <input type="range" min="0" max="100" value="${Math.round(o.vol * 100)}" data-a="sndVol" style="vertical-align:middle;width:140px"></label></div><span class="mute" style="font-size:12px">聲音由程式即時合成。瀏覽器規定須先點一下畫面才會出聲。</span></div>` + pr(); };
+  const pr = UI.P.road; UI.P.road = () => { const o = Snd.opt(); return `<h2>聲音</h2><div class="card"><div class="row" style="flex-wrap:wrap;gap:12px"><label><input type="checkbox" data-a="sndOpt" data-x="sfx" ${o.sfx ? 'checked' : ''}> 音效</label><label><input type="checkbox" data-a="sndOpt" data-x="hitSfx" ${o.hitSfx !== false ? 'checked' : ''}> 攻擊打擊聲</label><label><input type="checkbox" data-a="sndOpt" data-x="bgm" ${o.bgm ? 'checked' : ''}> 背景音樂</label><label>音量 <input type="range" min="0" max="100" value="${Math.round(o.vol * 100)}" data-a="sndVol" style="vertical-align:middle;width:140px"></label></div><span class="mute" style="font-size:12px">聲音由程式即時合成。瀏覽器規定須先點一下畫面才會出聲。</span></div>` + pr(); };
   document.addEventListener('change', e => { const el = e.target; if (el.dataset.a === 'sndOpt') { Snd.opt()[el.dataset.x] = el.checked; Snd.start(); Snd.apply(); Save.write(); } });
   document.addEventListener('input', e => { const el = e.target; if (el.dataset.a === 'sndVol') { Snd.opt().vol = el.value / 100; Snd.apply(); } });
   document.addEventListener('change', e => { if (e.target.dataset.a === 'sndVol') Save.write(); });

@@ -277,6 +277,15 @@ const Sys = {
   },
   /* ---------- 成就 ---------- */
   achCheck() { for (const a of D.ACH) if (!S.ach[a[0]] && a[2](S)) { S.ach[a[0]] = G.now(); log('成就：「' + a[0] + '」— ' + a[1], 'up'); toast('成就達成：' + a[0]); } },
+  /* ---------- 掛機秘境：離開遊戲時，依離開前的斬妖速度折算擊殺 ---------- */
+  AFK_EFF: .1, // 離線斬妖效率（相對於線上）
+  afkFarm(a, sec, bag) {
+    const kpm = U.cl(a.kpm || 10, 1, 23), n = Math.floor(Math.min(sec, 12 * 3600) / 60 * kpm * Sys.AFK_EFF);
+    bag = bag || { ls: 0, exp: 0, items: {}, pets: [], r: a.r };
+    for (let i = 0; i < n; i++) { const e = U.r() < F.eliteRate(a.r, a.d); Sys.killLoot(a.r, a.d, e, U.pick(D.REG[a.r].beasts), bag); }
+    bag.n = (bag.n || 0) + n; return bag;
+  },
+  afkTxt(a, bag) { const it = Object.entries(bag.items).filter(x => x[1] > 0); return `掛機${D.REG[a.r].n}第 ${a.d} 層，斬妖 ${bag.n} 隻：靈石 ${U.f(bag.ls)}、修為 ${U.f(bag.exp)}${it.length ? '、' + it.map(([k, v]) => Inv.name(k) + '×' + v).join('、') : ''}。`; },
   /* ---------- 擊殺掉落（即時戰、回合戰、模擬共用）---------- */
   killLoot(r, d, elite, kind, bag) {
     const dm = F.dropMult(r) * (D.REG[r].law === 'blood' ? 1.3 : 1) * (1 + d * .02);

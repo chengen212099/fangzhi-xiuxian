@@ -98,7 +98,7 @@ const Sim = {
       const marks = [1, 7, 30, 90, 180, 365].filter(d => d <= days), rows = [], reach = {};
       for (let day = 1; day <= days; day++) {
         for (let ses = 0; ses < 2; ses++) {
-          if (day > 1 || ses > 0) { G.simNow += 11 * 3600e3; offline(); }
+          if (day > 1 || ses > 0) { G.simNow += 11 * 3600e3; offline(Sim.bt && Sim.afk !== false); if (Sim.bt && Sim.afk !== false) Sys.bankBag(Sys.afkFarm({ r: Sim.bt.r, d: Sim.bt.d, kpm: Sim.bt.kps * 60 }, 11 * 3600), 1, '掛機'); }
           daily(); Sim.manage(); Sim.battle(1800);
           for (let k = 0; k < 30; k++) { G.simNow += 60e3; G.tick(60); }
           Sim.manage();

@@ -314,7 +314,7 @@ D.ACH.push(['劍成', '煉成七十二口青竹蜂雲劍', () => QZ.n() >= 72], 
     return act.call(UI, a, x, el);
   };
   const tick = G.tick; G.tick = function (dt) { tick(dt); TH.tick(); };
-  const off = offline; offline = function () { const r = off(); TH.tick(); return r; };
+  const off = offline; offline = function (...a) { const r = off(...a); TH.tick(); return r; };
   const sm = Sim.manage; Sim.manage = function () {
     sm.call(Sim); TH.tick();
     for (let k = 0; k < 4 && S.st >= 17 && QZ.n() < QZ.MAX; k++) { const c = QZ.cost(QZ.n()); if (S.ls > c.ls * 3 && Inv.has(c.items)) QZ.forge(); else break; }
@@ -351,11 +351,11 @@ D.ACH.push(['劍成', '煉成七十二口青竹蜂雲劍', () => QZ.n() >= 72], 
 /* ===== 出關報告：離線期間的完整收穫 ===== */
 {
   const off = offline;
-  offline = function () {
-    if (G.sim) return off();
+  offline = function (afk) {
+    if (G.sim) return off(afk);
     const b = { exp: S.exp, st: S.st, ls: S.ls, inv: { ...S.inv }, demon: S.demon, ate: TH.get() ? TH.get().ate || 0 : 0, drops: S.fr ? S.fr.drops : 0, bug: S.fr && S.fr.bug ? S.fr.bug.n : 0, ins: S.ins };
     if (G.now() - S.last >= 30e3) TH.tick(); // 啼魂獸先吞，再算自然消散
-    const r = off(); if (!r) return r;
+    const r = off(afk); if (!r) return r;
     FR.nextDrop();
     const rows = [], it = [];
     if (S.st > b.st) rows.push(['境界', `${D.ST[b.st].n} → <b>${D.ST[S.st].n}</b>`]);
@@ -368,7 +368,7 @@ D.ACH.push(['劍成', '煉成七十二口青竹蜂雲劍', () => QZ.n() >= 72], 
     if (S.fr && S.fr.drops > b.drops) rows.push(['掌天瓶', `凝出綠液 ${S.fr.drops - b.drops} 滴（現有 ${S.fr.drops}/3）`]);
     if (S.fr && S.fr.bug && S.fr.bug.n !== b.bug) rows.push(['噬金蟲', `${b.bug} → ${S.fr.bug.n} 隻`]);
     for (const [id, n] of Object.entries(S.inv)) { const d = n - (b.inv[id] || 0); if (d > 0 && D.IT[id]) it.push(`<span class="it">${D.IT[id].n} ×${U.f(d)}</span>`); }
-    const head = '閉關 ' + U.t(r.dt) + (r.dt > r.capped ? '（僅計 12 小時）' : '') + '，以五成效率結算。';
+    const head = '閉關 ' + U.t(r.dt) + (r.dt > r.capped ? '（僅計 12 小時）' : '') + (afk ? '，邊斬妖邊修煉，以兩成半效率結算。' : '，以五成效率結算。');
     r.txt = head + `<span style="display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:10px 0">${rows.map(([k, v]) => `<span class="mute">${k}</span><span>${v}</span>`).join('')}</span>` + (it.length ? `<span class="mute">所得</span><span class="row" style="flex-wrap:wrap;gap:6px;margin-top:4px">${it.join('')}</span>` : '');
     return r;
   };

@@ -196,7 +196,7 @@ UI.P.story = () => Story.panel();
     return act.call(UI, a, x, el);
   };
   const tick = G.tick; G.tick = function (dt) { tick(dt); Story.tick(dt); const b = document.getElementById('sbtn'), n = S.story ? S.story.q.length : 0; if (b) { b.style.display = n && !Bat.active() ? '' : 'none'; b.textContent = '卷 ' + n; } };
-  const off = offline; offline = function () { const t0 = S.last, r = off(); if (r && !G.sim) Story.offline((G.now() - t0) / 1000); return r; };
+  const off = offline; offline = function (...a) { const t0 = S.last, r = off(...a); if (r && !G.sim) Story.offline((G.now() - t0) / 1000); return r; };
   const price = Sys.price; Sys.price = function (id, sell) { const p = price.call(Sys, id, sell); return !sell && S.story && S.story.npc.heng >= 60 ? Math.max(1, Math.round(p * .92)) : p; };
   const td = Sys.taskDone; Sys.taskDone = function (i) { const c0 = S.sect.con; td.call(Sys, i); const g = S.sect.con - c0; if (g > 0 && S.story && S.story.npc.ji >= 60) { S.sect.con += Math.round(g * .15); } };
 }
