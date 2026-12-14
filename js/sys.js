@@ -300,7 +300,7 @@ const Sys = {
   /* ---------- 成就 ---------- */
   achCheck() { for (const a of D.ACH) if (!S.ach[a[0]] && a[2](S)) { S.ach[a[0]] = G.now(); log('成就：「' + a[0] + '」— ' + a[1], 'up'); toast('成就達成：' + a[0]); } },
   /* ---------- 掛機秘境：離開遊戲時，依離開前的斬妖速度折算擊殺 ---------- */
-  AFK_EFF: .1, // 離線斬妖效率（相對於線上）
+  AFK_EFF: 1, // 離線斬妖效率（相對於線上）：與線上相同
   afkFarm(a, sec, bag) {
     const kpm = U.cl(a.kpm || 10, 1, 23), n = Math.floor(Math.min(sec, 12 * 3600) / 60 * kpm * Sys.AFK_EFF);
     bag = bag || { ls: 0, exp: 0, items: {}, pets: [], r: a.r };

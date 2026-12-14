@@ -125,7 +125,7 @@ function daily() {
 
 /* ---- 主時間推進（線上與離線共用）---- */
 function advance(dt, mode) { // mode: 'on' 線上打坐, 'bat' 戰鬥中, 'off' 離線
-  const eff = mode === 'off' ? (G.afkOff ? .25 : .5) : mode === 'bat' ? .25 : 1; // 離線掛機秘境時，閉關修為減半
+  const eff = mode === 'bat' ? .25 : 1; // 離線與線上收益相同（玩家選擇：不必為了修煉一直開著遊戲）
   // 修為
   if (S.st < D.MAXST || S.exp < F.req(S.st)) {
     const g = F.rate() * dt * eff; S.exp += g; S.stat.expGot += g; led('exp:打坐', g);
@@ -135,8 +135,8 @@ function advance(dt, mode) { // mode: 'on' 線上打坐, 'bat' 戰鬥中, 'off' 
   if (S.opt.autoMinor && S.exp >= cap) Sys.tryMinor(true);
   // 悟道點、神魂、器靈
   const ming = S.soul.id === 'ming' ? S.soul.lv : 0;
-  S.ins += dt * .05 * (1 + ming * .08 + S.inherit) * (mode === 'off' ? .5 : 1);
-  if (S.soul.id) { S.soul.x += dt * .1 * (mode === 'off' ? .5 : 1); Sys.soulUp(); }
+  S.ins += dt * .05 * (1 + ming * .08 + S.inherit);
+  if (S.soul.id) { S.soul.x += dt * .1; Sys.soulUp(); }
   if (S.eq >= 0) { const g = S.gear[S.eq]; g.sx = (g.sx || 0) + dt * .08; Sys.spiritUp(); }
   // 狀態
   S.tox = Math.max(0, S.tox - dt / 60);
@@ -169,7 +169,7 @@ function offline(afk) {
   Sys.dispTick(); Sys.autoFarm();
   S.last = now;
   const gained = S.st > st0 ? '突破至 ' + D.ST[S.st].n : '修為 +' + U.f(S.exp - e0);
-  return { dt, capped, txt: '閉關 ' + U.t(dt) + (dt > capped ? '（僅計 12 小時）' : '') + (afk ? '，邊斬妖邊修煉，以兩成半效率結算：' : '，以五成效率結算：') + gained + (S.ls !== ls0 ? '，靈石 ' + (S.ls - ls0 >= 0 ? '+' : '') + U.f(S.ls - ls0) : '') + '。' };
+  return { dt, capped, txt: '閉關 ' + U.t(dt) + (dt > capped ? '（僅計 12 小時）' : '') + '，全額結算：' + gained + (S.ls !== ls0 ? '，靈石 ' + (S.ls - ls0 >= 0 ? '+' : '') + U.f(S.ls - ls0) : '') + '。' };
 }
 
 /* ---- 存檔 ---- */
