@@ -2,7 +2,7 @@
 /* ===== 平衡模擬：同一套公式，模擬一位每天上線兩次、各一小時的玩家 ===== */
 const Sim = {
   last: '', res: null,
-  dps(st) { let d = st.atk * F.skMult('sword') / 1.1; for (const K of D.SK) if (K.id !== 'sword' && K.id !== 'shield' && (S.sk[K.id] || 0) > 0 && S.st >= K.req && (K.id !== 'art' || S.eq >= 0)) d += st.atk * K.m * F.skMult(K.id) * st.skm / K.cd * (K.id === 'rain' || K.id === 'fire' ? 1.6 : 1); return d * (1 + st.crit * (st.cdm - 1)); },
+  dps(st) { let d = st.atk * F.skMult('sword') / 1.1; for (const K of D.SK) if (K.id !== 'sword' && K.id !== 'shield' && (S.sk[K.id] || 0) > 0 && S.st >= K.req && (K.id !== 'art' || S.eq >= 0)) d += st.atk * K.m * (K.hits || 1) * F.skMult(K.id) * st.skm / K.cd * (K.id === 'rain' || K.id === 'fire' ? 1.6 : 1); return d * (1 + st.crit * (st.cdm - 1)); },
   pick() { // 選可穩定清怪的最高秘境與深度
     const st = F.stats(), dps = Sim.dps(st) + (S.petOn >= 0 && S.pets.length ? Sys.petPow(S.pets[0]) / 1.2 : 0);
     let best = null;

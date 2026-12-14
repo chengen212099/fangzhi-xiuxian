@@ -63,7 +63,7 @@ const Bat = {
   hitFoe(B, f, dmg, opt = {}) {
     if (!f || f.dead) return;
     if (B.law === 'void' && U.r() < .1) { this.txt(f.x, f.y - f.r * 2.4, '閃', '#9aa'); return; }
-    let crit = U.r() < B.st.crit + (B.law === 'sword' ? .15 : 0);
+    let crit = U.r() < B.st.crit + (B.law === 'sword' ? .15 : 0) + (B.h && B.h.eye > 0 ? .35 : 0);
     let d = dmg * (crit ? B.st.cdm : 1) * (.9 + U.r() * .2);
     if (opt.fire && B.law === 'fire') d *= 1.25;
     f.hp -= d; f.hurt = .18; if (B.fx.length < 120) B.fx.push({ k: 'splash', x: f.x, y: f.y, h: f.r * 1.4, t: 0, life: .45, seed: U.ri(1, 999), crit });
@@ -90,6 +90,7 @@ const Bat = {
   },
   hurtHero(B, d, src) {
     const h = B.h; if (B.over) return;
+    if (h.inv > 0) return; // 羅煙步：短暫無敵
     if (src && src.giant) d = Math.min(d, h.max * .3); // 單擊上限：巨獸亦不秒殺
     d *= (1 - B.st.dr) * (S.formOn === 'f_guard' ? .85 : 1);
     if (h.sh > 0) { const a = Math.min(h.sh, d); h.sh -= a; d -= a; if (a > 0) this.txt(h.x, h.y - 70, '護', '#c9a45a'); }
@@ -102,13 +103,24 @@ const Bat = {
     const h = B.h, K = D.SK.find(x => x.id === id), lv = S.sk[id] || 0;
     if (!K || (h.cd[id] || 0) > 0 || S.st < K.req || (id !== 'sword' && lv < 1)) return false;
     if (id === 'art' && S.eq < 0) return false;
-    if (id !== 'sword' || U.r() < .15) B.say = { t: B.t, txt: K.n + '——' + ({ sword: '飛劍出鞘，劍光如織', fire: '火彈連珠，焚盡前路', thunder: '辟邪神雷，邪祟俱滅', shield: '青元護罩，萬法不侵', rain: '大庚劍陣，七十二劍齊出', art: '法寶祭出，靈光衝霄' }[id] || '') };
+    if (id !== 'sword' || U.r() < .15) B.say = { t: B.t, txt: K.n + '——' + ({ sword: '飛劍出鞘，劍光如織', fire: '火彈連珠，焚盡前路', thunder: '辟邪神雷，邪祟俱滅', shield: '青元護罩，萬法不侵', rain: '大庚劍陣，七十二劍齊出', art: '法寶祭出，靈光衝霄', luo: '羅煙步，身化輕煙', eye: '天眼術，破綻盡現', blink: '眨眼劍法，六劍連斬' }[id] || '') };
     const m = K.m * F.skMult(id) * (id === 'sword' ? 1 : B.st.skm) * B.st.atk;
     const tgt = this.nearest(B, h.x, h.y, id === 'sword' ? 360 : 460);
     if (id === 'sword') { if (!tgt) return false; const side = (B.sw = -(B.sw || 1)); B.proj.push({ k: 'sword', x: h.x + Math.cos(h.face + Math.PI / 2) * 26 * side, y: h.y + Math.sin(h.face + Math.PI / 2) * 26 * side, z: 34, tg: tgt.id, spd: 560, dmg: m, ang: h.face, side }); }
     else if (id === 'fire') { if (!tgt) return false; const a = Math.atan2(tgt.y - h.y, tgt.x - h.x); for (let i = -2; i <= 2; i++) B.proj.push({ k: 'crow', x: h.x, y: h.y, z: 30, ang: a + i * .16, spd: 380, life: .75, dmg: m, hit: {} }); h.face = a; }
     else if (id === 'thunder') { const t = this.nearest(B, h.x, h.y, 700, f => true); let best = null; for (const f of B.foes) if (!f.dead && (!best || f.hp > best.hp) && Math.hypot(f.x - h.x, f.y - h.y) < 700) best = f; if (!best) return false; B.fx.push({ k: 'bolt', x: best.x, y: best.y, t: 0, life: .45, seed: U.ri(1, 999) }); this.hitFoe(B, best, m); this.cam.shake = Math.min(1, this.cam.shake + .3); }
     else if (id === 'rain') { const vis = B.foes.filter(f => !f.dead && Math.hypot(f.x - h.x, f.y - h.y) < 640); if (!vis.length) return false; B.fx.push({ k: 'rain', t: 0, life: 1.4 }); vis.forEach((f, i) => this.later(B, .3 + i * .06, () => this.hitFoe(B, f, m))); }
+    else if (id === 'luo') { // 朝妖獸最少的方向閃出
+      const alive = B.foes.filter(f => !f.dead); if (!alive.length) return false; let mx = 0, my = 0;
+      for (const f of alive) { const ex = h.x - f.x, ey = h.y - f.y, e = Math.hypot(ex, ey) || 1; if (e < 260) { mx += ex / e; my += ey / e; } }
+      const m2 = Math.hypot(mx, my); let a = m2 > .3 ? Math.atan2(my, mx) : U.r() * Math.PI * 2;
+      B.fx.push({ k: 'inkd', x: h.x, y: h.y, h: 40, sz: 1, t: 0, life: .9, seed: U.ri(1, 999) }); B.fx.push({ k: 'ring', x: h.x, y: h.y, t: 0, life: .5, col: '#b8c4c0' });
+      h.x += Math.cos(a) * 170; h.y += Math.sin(a) * 170; h.inv = 1; this.txt(h.x, h.y - 80, '羅煙步', '#6c8c84');
+      B.fx.push({ k: 'ring', x: h.x, y: h.y, t: 0, life: .5, col: '#b8c4c0' }); }
+    else if (id === 'eye') { h.eye = 4; this.txt(h.x, h.y - 80, '天眼', '#c9a45a'); B.fx.push({ k: 'ring', x: h.x, y: h.y, t: 0, life: .7, col: '#e8c860' }); }
+    else if (id === 'blink') { // 六劍分襲最近的六隻（不足則重複）
+      const ts = B.foes.filter(f => !f.dead).map(f => [f, Math.hypot(f.x - h.x, f.y - h.y)]).filter(x => x[1] < 420).sort((p, q) => p[1] - q[1]).slice(0, 6).map(x => x[0]); if (!ts.length) return false;
+      for (let i = 0; i < (K.hits || 6); i++) { const tg = ts[i % ts.length], side = i % 2 ? 1 : -1; this.later(B, i * .07, () => { if (!tg.dead) B.proj.push({ k: 'sword', x: h.x + Math.cos(h.face + Math.PI / 2) * 22 * side, y: h.y + Math.sin(h.face + Math.PI / 2) * 22 * side, z: 30, tg: tg.id, spd: 820, dmg: m, ang: Math.atan2(tg.y - h.y, tg.x - h.x), side }); }); } }
     else if (id === 'shield') { h.charge = .6; B.fx.push({ k: 'charge', t: 0, life: .6 }); this.later(B, .6, () => { h.sh = h.max * K.m * F.skMult('shield') * B.st.shm; }); }
     else if (id === 'art') { let best = null; for (const f of B.foes) if (!f.dead && (!best || f.hp > best.hp) && Math.hypot(f.x - h.x, f.y - h.y) < 640) best = f; if (!best) return false; B.proj.push({ k: 'art', x: h.x, y: h.y, z: 60, tg: best.id, spd: 420, dmg: m * (1 + B.st.spirit * .1), ang: 0, side: 0 }); }
     h.cd[id] = K.cd * (id === 'sword' ? 1 : 1); h.mode = 'atk'; h.a = 0;
@@ -128,16 +140,18 @@ const Bat = {
     if (!alive.length) return;
     // 蓄力開盾
     if ((near.length >= 3 || h.hp < h.max * .55 || alive.some(f => f.giant)) && h.sh <= 0 && this.cast(B, 'shield')) return;
+    if ((near.length >= 4 || (h.hp < h.max * .5 && near.length >= 2)) && this.cast(B, 'luo')) return;
     if (h.tal <= 0 && alive.some(f => f.elite || f.giant) && Inv.n('t_fire')) { const t = alive.find(f => f.elite || f.giant); Inv.take({ t_fire: 1 }); h.tal = 5; B.proj.push({ k: 'crow', x: h.x, y: h.y, z: 30, ang: Math.atan2(t.y - h.y, t.x - h.x), spd: 420, life: 1.4, dmg: B.st.atk * 3, hit: {} }); }
     // 智能輪換：群聚用範圍，強敵用單體
     const cluster = alive.filter(f => Math.hypot(f.x - h.x, f.y - h.y) < 400).length;
-    const order = cluster >= 4 ? ['rain', 'fire', 'art', 'thunder'] : ['art', 'thunder', 'fire', 'rain'];
+    if ((cluster >= 3 || alive.some(f => f.elite || f.giant)) && this.cast(B, 'eye')) return;
+    const order = cluster >= 4 ? ['rain', 'blink', 'fire', 'art', 'thunder'] : ['art', 'thunder', 'blink', 'fire', 'rain'];
     for (const id of order) if (this.cast(B, id)) return;
     this.cast(B, 'sword');
   },
   updRT(dt) {
     const B = this.B, h = B.h; if (B.over) return;
-    B.t += dt;
+    B.t += dt; if (h.inv > 0) h.inv -= dt; if (h.eye > 0) h.eye -= dt;
     if (B.q.length) { const due = B.q.filter(e => e.t <= B.t); B.q = B.q.filter(e => e.t > B.t); for (const e of due) { e.fn(); if (B.over) return; } }
     if ((B.recalc -= dt) <= 0) { B.recalc = 5; const r = h.hp / h.max; B.st = F.stats(); h.max = B.st.hp; h.hp = h.max * r; }
     // 出生：每 2.6 秒一隻，上限 10
@@ -236,14 +250,16 @@ const Bat = {
   tbDo(id) {
     const B = this.B; if (!B || B.kind !== 'tb' || B.busy || B.over) return;
     const h = B.h, f = B.f, st = B.st; if ((h.cd[id] || 0) > 0) return;
-    const TCD = { fire: 2, thunder: 3, rain: 3, shield: 4, art: 4 };
+    const TCD = { fire: 2, thunder: 3, rain: 3, shield: 4, art: 4, luo: 3, eye: 4, blink: 2 };
     let dmg = 0, txt = '';
-    const crit = U.r() < st.crit;
+    const crit = U.r() < st.crit + (B.eye > 0 ? .35 : 0); if (B.eye > 0) B.eye--;
     if (id === 'atk') { dmg = st.atk * F.skMult('sword') * 1.3; txt = '御劍斬擊'; B.fx.push({ k: 'swords', t: 0, life: .7 }); }
     else if (id === 'pill') { const p = Inv.n('p_heal2') && h.hp < h.max * .3 ? 'p_heal2' : Inv.n('p_heal') ? 'p_heal' : 'p_heal2'; if (!Inv.take({ [p]: 1 })) return; const v = h.max * (p === 'p_heal' ? .4 : .7); h.hp = Math.min(h.max, h.hp + v); txt = '服下' + D.IT[p].n + '，回復 ' + U.f(v); }
     else if (id === 'guard') { h.guard = 1; h.hp = Math.min(h.max, h.hp + h.max * .05); txt = '凝神守勢'; }
+    else if (id === 'luo') { h.dodge = 1; txt = '羅煙步：身化輕煙，避開下一擊'; }
+    else if (id === 'eye') { B.eye = 3; txt = '天眼術：接下來三招暴擊率 +35%'; }
     else if (id === 'shield') { h.sh = h.max * .35 * F.skMult('shield') * st.shm; txt = '青元護罩護體'; B.fx.push({ k: 'charge', t: 0, life: .6 }); }
-    else { const K = D.SK.find(x => x.id === id); dmg = st.atk * K.m * F.skMult(id) * st.skm * (id === 'art' ? 1 + st.spirit * .1 : 1) * 1.1; txt = K.n; B.fx.push({ k: id === 'thunder' ? 'tbolt' : id === 'rain' ? 'rain' : id === 'fire' ? 'tfire' : 'tart', t: 0, life: id === 'rain' ? 1.2 : .7 }); }
+    else { const K = D.SK.find(x => x.id === id); dmg = st.atk * K.m * (K.hits || 1) * F.skMult(id) * st.skm * (id === 'art' ? 1 + st.spirit * .1 : 1) * 1.1; txt = K.n; B.fx.push({ k: id === 'thunder' ? 'tbolt' : id === 'rain' ? 'rain' : id === 'fire' ? 'tfire' : id === 'blink' ? 'swords' : 'tart', t: 0, life: id === 'rain' ? 1.2 : .7 }); }
     if (TCD[id]) h.cd[id] = TCD[id] + 1;
     h.mode = 'atk'; h.a = 0; B.busy = 1;
     setTimeout(() => {
@@ -263,6 +279,7 @@ const Bat = {
     f.mode = 'atk'; f.a = 0;
     setTimeout(() => {
       if (this.B !== B) return;
+      if (h.dodge) { h.dodge = 0; B.lines.unshift(txt + '：被羅煙步閃過'); h.guard = 0; B.turn++; for (const k in h.cd) h.cd[k]--; B.busy = 0; return this.tbNext(); }
       let d = f.atk * mult * (.9 + U.r() * .2) * (1 - B.st.dr) * (h.guard ? .5 : 1);
       if (h.sh > 0) { const a = Math.min(h.sh, d); h.sh -= a; d -= a; }
       h.hp -= d; h.mode = 'hurt'; h.a = 0; this.cam.shake = Math.min(1, .2 + d / h.max * 3); this.cam.red = Math.min(1, d / h.max * 4);
@@ -277,8 +294,10 @@ const Bat = {
     const has = id => acts.find(a => a.id === id);
     if (h.hp < h.max * S.opt.healAt && has('pill')) return this.tbDo('pill');
     if (B.f.charge && has('shield')) return this.tbDo('shield');
+    if (B.f.charge && has('luo')) return this.tbDo('luo');
     if (B.f.charge && !has('shield')) return this.tbDo('guard');
-    for (const id of ['art', 'thunder', 'rain', 'fire']) if (has(id)) return this.tbDo(id);
+    if (has('eye') && !(B.eye > 0)) return this.tbDo('eye');
+    for (const id of ['art', 'thunder', 'rain', 'blink', 'fire']) if (has(id)) return this.tbDo(id);
     this.tbDo('atk');
   },
   tbEnd(win) { const B = this.B; B.over = 1; B.win = win; B.lines.unshift(win ? '勝！' : '敗……'); setTimeout(() => { this.B = null; UI.battleUI(false); B.o.onEnd && B.o.onEnd(win, B); Save.write(); }, 1100); },
