@@ -211,7 +211,8 @@ const Sys = {
   /* ---------- 靈獸 ---------- */
   newPet(kind, r) { const p = { id: S.petSeq++, sp: kind, lv: 1, x: 0, bl: 0, r }; S.pets.push(p); if (S.petOn < 0) S.petOn = p.id; return p; },
   petPow(p) { return F.stats().atk * .3 * (1 + p.lv * .06) * [1, 1.3, 1.7, 2.2, 3][p.bl] * (1 + (S.arts['獸'].lv - 1) * .05); },
-  petFeed(p, cid) { if (!Inv.take({ [cid]: 1 })) return; p.x += 40 * 2.4 ** (D.IT[cid].g - 1); while (p.lv < 60 && p.x >= 30 * 1.25 ** p.lv) { p.x -= 30 * 1.25 ** p.lv; p.lv++; } Sys.artXp('獸', 5 * D.IT[cid].g); },
+  petFeedN(p, cid, n) { let k = 0; while (k < n && p.lv < 60 && Inv.n(cid) > 0) { Sys.petFeed(p, cid); k++; } return k; },
+  petFeed(p, cid) { if (!p || p.lv >= 60 || !Inv.take({ [cid]: 1 })) return; p.x += 40 * 2.4 ** (D.IT[cid].g - 1); while (p.lv < 60 && p.x >= 30 * 1.25 ** p.lv) { p.x -= 30 * 1.25 ** p.lv; p.lv++; } Sys.artXp('獸', 5 * D.IT[cid].g); },
   awakeCost: p => ({ blood: 2 * (p.bl + 1), ['c' + Math.min(9, p.bl * 2 + 2)]: 2 }),
   awaken(p) {
     if (p.bl >= 4) return; const c = Sys.awakeCost(p); if (!Inv.take(c)) return toast('材料不足');

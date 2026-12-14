@@ -12,6 +12,7 @@ const UI = {
   q: k => `<button class="q" data-a="help" data-x="${k}" aria-label="說明">?</button>`,
   btn: (a, x, t, cls = '', dis = false) => `<button class="${cls}" data-a="${a}" data-x="${x}"${dis ? ' disabled' : ''}>${t}</button>`,
   toast(m) { const d = document.createElement('div'); d.textContent = m; $('toast').appendChild(d); setTimeout(() => d.remove(), 2600); },
+  petCore: {},
   modal(html) { $('mbox').innerHTML = html + '<div class="row" style="margin-top:14px;justify-content:flex-end"><button data-a="close">收起</button></div>'; $('modal').style.display = 'flex'; },
   close() { $('modal').style.display = 'none'; },
   askName() { // 第一次進入：自訂角色名字
@@ -128,7 +129,8 @@ const UI = {
       const cards = S.pets.map(p => { const B = D.BEAST[p.sp], d = S.disp.find(x => x.pid === p.id), ac = Sys.awakeCost(p);
         return `<div class="card"><div class="hd"><span class="it"><img alt="" src="${Art.petIcon(p.sp, p.bl)}" style="width:48px;height:48px"><b>${B.n}</b></span><span class="chip">${D.BLOOD[p.bl]}</span></div>
         <span class="mute">等級 ${p.lv}　戰力 ${U.f(Sys.petPow(p))}</span>
-        ${d ? `<span class="mute">派遣${D.REG[d.r].n}中，${U.t((d.end - G.now()) / 1000)} 後歸</span>` : `<div class="row">${S.petOn === p.id ? '<span class="chip">出戰</span>' : UI.btn('petOn', p.id, '出戰', 'ghost sm')}${['c1', 'c2', 'c3', 'c4', 'c5'].filter(c => Inv.n(c)).slice(-2).map(c => UI.btn('petFeed', p.id + ':' + c, '餵' + D.IT[c].n, 'ghost sm')).join('')}</div>
+        ${d ? `<span class="mute">派遣${D.REG[d.r].n}中，${U.t((d.end - G.now()) / 1000)} 後歸</span>` : `<div class="row">${S.petOn === p.id ? '<span class="chip">出戰</span>' : UI.btn('petOn', p.id, '出戰', 'ghost sm')}${(() => { const cs = ['c1', 'c2', 'c3', 'c4', 'c5', 'c6'].filter(c => Inv.n(c)); if (!cs.length) return ''; let c = UI.petCore[p.id]; if (!cs.includes(c)) c = cs[cs.length - 1]; const dis = p.lv >= 60;
+          return `<span style="display:inline-flex;gap:4px;align-items:center;flex-wrap:wrap"><select data-a="petCore" data-x="${p.id}" aria-label="選擇餵養的妖丹">${cs.map(k => `<option value="${k}"${k === c ? ' selected' : ''}>${D.IT[k].n}（${U.f(Inv.n(k))}）</option>`).join('')}</select>${UI.btn('petFeed', p.id + ':' + c, '餵 1', 'ghost sm', dis)}${UI.btn('petFeed10', p.id + ':' + c, '×10', 'ghost sm', dis)}</span>`; })()}</div>
         ${p.bl < 4 ? `<div class="row">${UI.need(ac)}${UI.btn('awaken', p.id, '血脈覺醒', 'sm')}</div>` : ''}
         ${S.petOn !== p.id ? `<div class="row"><select data-a="dispR" data-x="${p.id}">${D.REG.slice(0, un + 1).map((R, i) => `<option value="${i}">${R.n}</option>`).join('')}</select>${[1, 2, 4].map(h => UI.btn('disp', p.id + ':' + h, h + ' 時辰', 'ghost sm')).join('')}</div>` : ''}`}</div>`; }).join('');
       const eggs = Inv.n('egg') ? `<div class="card"><b>靈獸卵 ×${Inv.n('egg')}</b>${UI.btn('hatch', '', '孵化', 'gold sm')}</div>` : '';
@@ -258,6 +260,7 @@ const UI = {
       case 'salvage': UI.close(); Sys.salvage(n); Save.write(); break;
       case 'petOn': S.petOn = n; break;
       case 'petFeed': { const [pid, c] = x.split(':'); Sys.petFeed(S.pets.find(p => p.id === +pid), c); break; }
+      case 'petFeed10': { const [pid, c] = x.split(':'), p = S.pets.find(q => q.id === +pid), lv0 = p && p.lv, k = Sys.petFeedN(p, c, 10); if (k) UI.toast('餵了 ' + k + ' 顆' + D.IT[c].n + (p.lv > lv0 ? '，升至 ' + p.lv + ' 級' : '')); break; }
       case 'awaken': Sys.awaken(S.pets.find(p => p.id === n)); break;
       case 'disp': { const [pid, h] = x.split(':').map(Number); const sel = document.querySelector(`select[data-a=dispR][data-x="${pid}"]`); Sys.dispatch(S.pets.find(p => p.id === pid), h, sel ? +sel.value : 0); break; }
       case 'hatch': if (Inv.take({ egg: 1 })) { const k = U.pick(Object.keys(D.BEAST)); Sys.newPet(k, 0); log('靈獸卵破殼，得' + D.BEAST[k].n + '！', 'up'); } break;
@@ -282,6 +285,7 @@ const UI = {
     UI.render();
   },
   change(a, x, el) {
+    if (a === 'petCore') { UI.petCore[x] = el.value; UI.render(); return; }
     if (a === 'opt') S.opt[x] = el.checked;
     else if (a === 'healAt') S.opt.healAt = +el.value;
     else if (a === 'form') S.formOn = el.value || null;
