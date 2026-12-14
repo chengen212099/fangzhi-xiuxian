@@ -48,7 +48,7 @@ Art.pic = k => { const u = ASSETS[k]; if (!u) return null; let p = Art.pics[k]; 
   };
   /* 戰鬥妖獸：彩繪圖＋程序動作。h＝圖高（以 s 為單位），face＝原圖朝向（-1 朝左），fly＝浮空 */
   const BS = { wolf: { h: 36 }, boar: { h: 36 }, bird: { h: 40, fly: 1 }, snake: { h: 30 }, spider: { h: 30 }, toad: { h: 31 }, bear: { h: 44 }, lizard: { h: 28 }, golem: { h: 50 }, demon: { h: 44 },
-    giant: { h: 78 }, boss0: { h: 44 }, boss1: { h: 50 }, boss2: { h: 52 }, boss3: { h: 46 }, boss4: { h: 54 }, boss5: { h: 40 }, boss6: { h: 54 }, boss7: { h: 54 }, boss8: { h: 58 } };
+    giant: { h: 40 }, boss0: { h: 44 }, boss1: { h: 50 }, boss2: { h: 52 }, boss3: { h: 46 }, boss4: { h: 54 }, boss5: { h: 40 }, boss6: { h: 54 }, boss7: { h: 54 }, boss8: { h: 58 } };
   /* 地物：有圖就用彩繪圖（h＝圖高，以 s 為單位），沒有就用程式畫 */
   const PS = { pine: 115, rock: 34, grass: 22 }, p0 = Art.prop;
   Art.prop = function (g, k, x, y, s, R, t, v = .5) {
@@ -59,7 +59,7 @@ Art.pic = k => { const u = ASSETS[k]; if (!u) return null; let p = Art.pics[k]; 
   };
   const b0 = Art.beast;
   Art.beast = function (g, kind, x, y, s, dir, st = {}, col, elite) {
-    const cfg = !col && BS[kind], im = cfg && Art.pic('b_' + kind);
+    const cfg = (!col || kind === 'giant') && BS[kind], im = cfg && Art.pic('b_' + kind); // 巨獸也帶顏色參數，仍用彩繪圖
     if (!im) return b0.call(Art, g, kind, x, y, s, dir, st, col, elite);
     const t = st.t || 0, m = st.mode || 'walk', a = U.cl(st.a ?? 0, 0, 1), [dx] = Art.dirVec(dir), side = dx > .2 ? -1 : 1;
     const H = cfg.h * s, W = H * im.width / im.height;
