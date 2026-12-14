@@ -441,8 +441,8 @@ const DG = (() => {
       if (!g.bonus && g.list.every(x => x.done)) { g.bonus = 1; const b = bonus(); S.ins += b.ins; for (const [id, n] of Object.entries(b.it)) Inv.add(id, n, '每日目標'); if (!G.sim) log('今日三件事俱已了結，心境通明（悟道點 +' + b.ins + '）。', 'up'); }
     },
     card() {
-      const g = get(); if (!g) return ''; const r = rw(), b = bonus(), nm = id => D.IT[id].n;
-      return `<h2>今日功課 ${UI.q('dg')}</h2><div class="card">${g.list.map((q, i) => { const P = POOL.find(p => p.k === q.k); return `<div class="row" style="justify-content:space-between;margin:4px 0"><span>${P.n} <b>${q.got}/${q.need}</b></span>${q.done ? '<span class="mute">已領取</span>' : UI.btn('dgClaim', i, '領取', 'sm', q.got < q.need)}</div>`; }).join('')}
+      const g = get(); if (!g || g.bonus || g.list.every(q => q.done)) return ''; const r = rw(), b = bonus(), nm = id => D.IT[id].n;
+      return `<h2>今日功課 ${UI.q('dg')}</h2><div class="card">${g.list.map((q, i) => { if (q.done) return ''; const P = POOL.find(p => p.k === q.k); return `<div class="row" style="justify-content:space-between;margin:4px 0"><span>${P.n} <b>${q.got}/${q.need}</b></span>${q.done ? '<span class="mute">已領取</span>' : UI.btn('dgClaim', i, '領取', 'sm', q.got < q.need)}</div>`; }).join('')}
         <span class="mute" style="font-size:12px">每件：靈石 ${U.f(r.ls)}、${Object.entries(r.it).map(([k, n]) => nm(k) + ' ×' + n).join('、')}。三件全數領取再得：悟道點 ${b.ins}、${Object.entries(b.it).map(([k, n]) => nm(k) + ' ×' + n).join('、')}${g.bonus ? '（已得）' : ''}。</span></div>`;
     },
   };

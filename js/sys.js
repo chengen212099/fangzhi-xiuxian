@@ -309,6 +309,7 @@ const Sys = {
     D.RC.forEach(r => { if (r.o === id) out.push(['百藝・' + D.ARTN[r.a], '自行' + (r.a === '丹' ? '煉製' : '製作') + '（需' + D.PIN[r.g - 1] + '造詣）', r.g <= S.arts[r.a].lv + 1]); });
     return out;
   },
+  regDrops(r) { const t = Math.min(9, r + 1); return ['c' + t, 'h' + t, 's' + t, 'o' + Math.min(5, Math.ceil((r + 1) / 2)), 'bone', 'blood', 'paper', 'wood', 'jade']; },
   get mktList() { const r = S.sect.rank, a = Sys.mktBase.slice(); for (let g = 1; g <= Math.min(7, r + 2); g++) a.push('c' + g); if (r >= 2) a.push('o3', 'h3', 'h4'); if (r >= 4) a.push('o4', 'h5', 'h6'); return a; },
   price(id, sell) {
     const b = (D.IT[id] ? D.IT[id].p : 50) * (!sell && D.IT[id] && D.IT[id].t === 'core' ? 1.6 : 1), f = S.mkt.f[id] || 1, pr = S.mkt.pr[id] || 0;

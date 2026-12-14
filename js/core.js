@@ -141,6 +141,7 @@ function advance(dt, mode) { // mode: 'on' 線上打坐, 'bat' 戰鬥中, 'off' 
   S.tox = Math.max(0, S.tox - dt / 60);
   S.demon = Math.max(0, S.demon - dt / 180);
   S.injury = 0; // 負傷系統已取消
+  S.opt.deeper = true; S.opt.stopNoPill = true; S.opt.afk = true; // 固定開啟，不再讓玩家勾選
   // 弟子
   for (const p of S.dis) Sys.disTick(p, dt);
   // 壽元
