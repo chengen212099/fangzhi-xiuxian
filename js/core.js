@@ -119,7 +119,7 @@ function daily() {
   const d = U.day(G.now());
   if (S.farm.day !== d) { S.farm.day = d; S.farm.n = S.farm.n.map(() => 0); S.farm.b = [0, 0, 0, 0, 0, 0, 0, 0, 0]; }
   if (S.sect.day !== d) { S.sect.day = d; Sys.genTasks(); }
-  if (S.sect.pay !== d) { S.sect.pay = d; const p = D.RANK[S.sect.rank].pay * (1 + S.st * .08); gainLs(p, '宗門俸祿'); log('領取宗門俸祿 ' + U.f(p) + ' 靈石'); }
+  if (S.sect.pay !== d) { S.sect.pay = d; const p = Sys.payToday(); gainLs(p, '宗門俸祿'); log('領取宗門俸祿 ' + U.f(p) + ' 靈石（' + D.RANK[S.sect.rank].n + '）'); }
   if (S.auc.day !== d) Sys.genAuction(d);
 }
 

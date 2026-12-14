@@ -263,9 +263,9 @@ const Sys = {
     const kinds = ['kill', 'give', 'craft'];
     for (let i = 0; i < 3; i++) {
       const k = kinds[i], rr = U.ri(Math.max(0, r - 1), r);
-      if (k === 'kill') t.push({ k, r: rr, n: 30 + rr * 5, got: 0, con: 12 + rr * 8 });
-      if (k === 'give') { const id = U.pick(['h' + (rr + 1), 'c' + (rr + 1), 'bone']); t.push({ k, id, n: id === 'bone' ? 10 : 4, con: 10 + rr * 8 }); }
-      if (k === 'craft') t.push({ k, n: 5, got: 0, base: S.stat.craft, con: 10 + rr * 6 });
+      if (k === 'kill') t.push({ k, r: rr, n: 30 + rr * 5, got: 0, con: 24 + rr * 16 });
+      if (k === 'give') { const id = U.pick(['h' + (rr + 1), 'c' + (rr + 1), 'bone']); t.push({ k, id, n: id === 'bone' ? 10 : 4, con: 20 + rr * 16 }); }
+      if (k === 'craft') t.push({ k, n: 5, got: 0, base: S.stat.craft, con: 20 + rr * 12 });
     }
     S.sect.tasks = t;
   },
@@ -275,13 +275,15 @@ const Sys = {
     else if (t.k === 'kill' && t.got < t.n) return; else if (t.k === 'craft' && S.stat.craft - t.base < t.n) return;
     t.done = 1; S.sect.con += t.con; gainLs(t.con * 3 * (1 + S.st * .1), '宗門任務'); log('完成宗門任務，貢獻 +' + t.con);
   },
+  payToday() { const r = Sys.unlockedReg(); return Math.round(D.RANK[S.sect.rank].pay * 20 * 1.6 * 1.3 ** r); },
+  conTotal() { return S.sect.con + (S.sect.spent || 0); },
   promote() {
     const n = D.RANK[S.sect.rank + 1]; if (!n) return;
-    if (S.sect.con < n.c || S.st < n.st) return toast('貢獻或境界不足');
+    if (Sys.conTotal() < n.c || S.st < n.st) return toast('累計貢獻或境界不足');
     S.sect.rank++; log('晉升' + D.SECT + n.n + '。', 'up');
   },
   sectShop: [{ id: 'bp1', c: 120 }, { id: 'p_calm', c: 25 }, { id: 's3', c: 30 }, { id: 'jade', c: 15 }, { id: 'bp2', c: 600, r: 2 }, { id: 's5', c: 160, r: 2 }, { id: 'bp3', c: 2600, r: 3 }, { id: 'p_life', c: 1500, r: 3 }, { id: 'bp4', c: 9000, r: 4 }, { id: 'p_wash', c: 6000, r: 4 }, { id: 'bp5', c: 30000, r: 5 }],
-  sectBuy(i) { const it = Sys.sectShop[i]; if (S.sect.rank < (it.r || 1)) return toast('職位不足'); if (S.sect.con < it.c) return toast('貢獻不足'); S.sect.con -= it.c; led('con-:兌換', it.c); Inv.add(it.id, 1, '宗門兌換'); log('以貢獻兌換 ' + Inv.name(it.id)); },
+  sectBuy(i) { const it = Sys.sectShop[i]; if (S.sect.rank < (it.r || 1)) return toast('職位不足'); if (S.sect.con < it.c) return toast('貢獻不足'); S.sect.con -= it.c; S.sect.spent = (S.sect.spent || 0) + it.c; led('con-:兌換', it.c); Inv.add(it.id, 1, '宗門兌換'); log('以貢獻兌換 ' + Inv.name(it.id)); },
   /* ---------- 坊市 ---------- */
   mktBase: ['s1', 's2', 's3', 's4', 'h1', 'h2', 'paper', 'wood', 'jade', 'o1', 'o2', 'bone', 'p_heal', 'p_qi', 't_fire'],
   /* 材料取得途徑：依掉落表、藥園、坊市、配方自動整理，回傳 [來源, 說明, 是否已開放] */

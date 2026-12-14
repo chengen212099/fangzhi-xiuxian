@@ -147,7 +147,7 @@ const UI = {
         return `<div class="card"><b>${tx}</b><span class="mute">進度 ${prog}　貢獻 +${t.con}</span>${t.done ? '<span class="chip">已完成</span>' : UI.btn('task', i, '交付', 'sm', !can)}</div>`;
       }).join('');
       const shop = Sys.sectShop.map((it, i) => `<div class="card"><div class="hd">${UI.ic(it.id)}<span class="chip">${D.RANK[it.r || 1].n}</span></div>${UI.btn('sbuy', i, '兌換（' + it.c + ' 貢獻）', 'ghost sm', S.sect.rank < (it.r || 1) || S.sect.con < it.c)}</div>`).join('');
-      return `<h2>${D.SECT} ${UI.q('sect')}</h2><div class="card"><div class="hd"><b>${R.n}</b><span>貢獻 ${U.f(S.sect.con)}</span></div><span class="mute">每日俸祿 ${U.f(R.pay * (1 + S.st * .08))} 靈石</span>${N ? `<span class="mute">晉升${N.n}：貢獻 ${U.f(N.c)}、境界 ${D.ST[N.st].n}</span>${UI.btn('promote', '', '申請晉升', 'sm', S.sect.con < N.c || S.st < N.st)}` : ''}</div>
+      return `<h2>${D.SECT} ${UI.q('sect')}</h2><div class="card"><div class="hd"><b>${R.n}</b><span>貢獻 ${U.f(S.sect.con)}</span></div><span class="mute">每日俸祿 ${U.f(Sys.payToday())} 靈石（約等於掛機 ${R.pay} 分鐘，隨秘境進度成長）</span>${N ? `<span class="mute">晉升${N.n}：累計貢獻 ${U.f(Sys.conTotal())} / ${U.f(N.c)}、境界 ${D.ST[N.st].n}${S.st >= N.st ? ' ✓' : ''}</span>${UI.btn('promote', '', '申請晉升', 'sm', Sys.conTotal() < N.c || S.st < N.st)}` : ''}</div>
       <h2>今日任務</h2><div class="grid">${tasks}</div>
       <h2>宗門大比</h2><div class="card"><span class="mute">每日一次，三輪回合戰，對手隨你的實力浮動。</span>${UI.btn('tour', '', S.sect.tour === d ? '今日已參加' : '參加大比', 'gold sm', S.sect.tour === d || Bat.fighting())}</div>
       <h2>藏經閣兌換</h2><div class="grid">${shop}</div>`;
