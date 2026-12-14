@@ -6,6 +6,8 @@ const Bat = {
   cam: { x: 0, y: 0, z: 1, px: 0, py: 0, yaw: -Math.PI / 2, look: 0, lookT: 0, shake: 0, red: 0 },
   drag: null,
   active() { return !!this.B && !this.B.over; },
+  fighting() { return !!this.B && !this.B.over && this.B.kind !== 'rt'; }, // 秘境掛機以外的戰鬥（首領、大比、心魔等）
+  pauseRT() { if (this.B && this.B.kind === 'rt') { this.B = null; UI.battleUI(false); } }, // 暫離秘境（戰利品早已入包），稍後自動重返
   init(cv) {
     this.cv = cv; this.g = cv.getContext('2d'); this.buf = Art.mk(256, 256); this.bg = this.buf.getContext('2d');
     const rs = () => { const d = Math.min(2, devicePixelRatio || 1), r = cv.getBoundingClientRect(); this.W = r.width; this.H = r.height; cv.width = Math.round(r.width * d); cv.height = Math.round(r.height * d); this.g.setTransform(d, 0, 0, d, 0, 0); };
@@ -34,7 +36,7 @@ const Bat = {
 
   /* =================== 即時秘境 =================== */
   startRT(r) {
-    if (this.active()) return;
+    if (this.fighting()) return; this.pauseRT();
     const st = F.stats();
     const h = { x: 0, y: 0, hp: st.hp, max: st.hp, face: Math.PI / 2, mode: 'idle', a: 0, sh: 0, charge: 0, last: -9, cd: {}, heal: 0, tal: 0, guard: 0 };
     this.B = { kind: 'rt', r, d: 0, t: 0, st, h, foes: [], proj: [], fx: [], spawn: .5, kills: 0, elites: 0, bag: { ls: 0, exp: 0, items: {}, pets: [], r }, seq: 1, law: D.REG[r].law, thunder: 3, recalc: 5, pets: [], over: 0, giant: 0, q: [] };
@@ -77,8 +79,11 @@ const Bat = {
     B.hs = Math.max(B.hs || 0, f.giant ? .22 : big ? .1 : .04);
     B.fx.push({ k: 'ring', x: f.x, y: f.y, col: big ? '#f0c060' : '#e8e0c8', t: 0, life: big ? .55 : .35 });
     if (!G.sim) this.cam.shake = Math.max(this.cam.shake, f.giant ? 1 : big ? .45 : .12);
-    Sys.killLoot(B.r, B.d, f.elite || f.giant, f.kind === 'giant' ? U.pick(D.REG[B.r].beasts) : f.kind, B.bag);
-    if (f.giant) { B.giant = 0; S.stat.giant++; const add = (k, n) => B.bag.items[k] = (B.bag.items[k] || 0) + n; add('c' + Math.min(9, B.r + 2), 3); add('blood', 5); add('egg', 1); B.bag.ls += Math.round(60 * 1.35 ** B.r); log('巨獸轟然倒地！', 'up'); }
+    // 掉落直接入包；B.bag 只做本趟統計
+    const nb = { ls: 0, exp: 0, items: {}, pets: [], r: B.r };
+    Sys.killLoot(B.r, B.d, f.elite || f.giant, f.kind === 'giant' ? U.pick(D.REG[B.r].beasts) : f.kind, nb);
+    if (f.giant) { B.giant = 0; S.stat.giant++; const add = (k, n) => nb.items[k] = (nb.items[k] || 0) + n; add('c' + Math.min(9, B.r + 2), 3); add('blood', 5); add('egg', 1); nb.ls += Math.round(60 * 1.35 ** B.r); log('巨獸轟然倒地！', 'up'); }
+    Sys.bankBag(nb, 1, '秘境'); { const T = B.bag; T.ls += nb.ls; T.exp += nb.exp; for (const k in nb.items) T.items[k] = (T.items[k] || 0) + nb.items[k]; T.pets.push(...nb.pets); }
     const n = f.giant ? 14 : f.elite ? 5 : 2;
     for (let i = 0; i < n; i++) B.fx.push({ k: 'loot', x: f.x + (U.r() - .5) * 30, y: f.y + (U.r() - .5) * 20, vx: (U.r() - .5) * 160, vy: (U.r() - .5) * 160, t: 0, life: 1.6, col: U.pick(['#d4a84a', '#c8743a', '#6c9c7e', '#e8e0c8']) });
     if (S.opt.deeper && B.kills % 15 === 0) { B.d++; B.bn = { id: U.r(), txt: '深入第 ' + B.d + ' 層' }; this.txt(B.h.x, B.h.y - 90, '深入第 ' + B.d + ' 層', '#8c2f22', true); }
@@ -119,7 +124,7 @@ const Bat = {
     }
     if (h.guard <= 0 && h.hp < h.max * .3 && h.sh <= 0 && Inv.n('t_guard')) { Inv.take({ t_guard: 1 }); h.sh = h.max * .25; h.guard = 8; this.txt(h.x, h.y - 80, '金剛符', '#c9a45a'); }
     // 安全停止
-    if (S.opt.stopNoPill && h.hp < h.max * .22 && !Inv.n('p_heal') && !Inv.n('p_heal2')) { log('氣血見底且無丹可服，安全撤退。'); return this.endRT(true); }
+    if (S.opt.stopNoPill && h.hp < h.max * .22 && !Inv.n('p_heal') && !Inv.n('p_heal2')) { return this.endRT(true); }
     if (!alive.length) return;
     // 蓄力開盾
     if ((near.length >= 3 || h.hp < h.max * .55 || alive.some(f => f.giant)) && h.sh <= 0 && this.cast(B, 'shield')) return;
@@ -203,20 +208,20 @@ const Bat = {
     B.fx = B.fx.filter(f => f.t < f.life);
     S.depthMax[B.r] = Math.max(S.depthMax[B.r], B.d); S.stat.maxDepth = Math.max(S.stat.maxDepth, B.d);
   },
-  endRT(retreat) {
-    const B = this.B; if (!B || B.over) return; B.over = 1;
-    let frac = 1, note = '';
-    if (!retreat) { if (Inv.take({ t_escape: 1 })) note = '土遁符燃起，戰利品盡數保住。'; else { frac = .5; note = '力竭敗退，遺失半數戰利品。'; } S.injury = Math.max(S.injury, 600); }
-    Sys.bankBag(B.bag, frac, '秘境');
-    const sum = { title: retreat ? '撤出' + D.REG[B.r].n : '敗退' + D.REG[B.r].n, rows: [['歷時', U.t(B.t)], ['擊殺', B.kills + '（精英 ' + B.elites + '）'], ['每分鐘', (B.kills / Math.max(1, B.t) * 60).toFixed(1)], ['最深', '第 ' + B.d + ' 層'], ['靈石', U.f(B.bag.ls * frac)], ['修為', U.f(B.bag.exp * frac)]], items: Object.entries(B.bag.items).map(([k, v]) => [k, Math.floor(v * frac)]).filter(x => x[1] > 0), pets: frac >= 1 ? B.bag.pets : [], note };
-    log(sum.title + '：擊殺 ' + B.kills + '，靈石 ' + U.f(B.bag.ls * frac) + '。' + note, retreat ? '' : 'bad');
-    setTimeout(() => { this.B = null; UI.battleUI(false); UI.summary(sum); Save.write(); }, retreat ? 100 : 900);
+  endRT(retreat, quiet) { // 不再結算：戰利品已在擊殺時入包
+    const B = this.B; if (!B || B.over) return; B.over = 1; const rn = D.REG[B.r].n;
+    if (!retreat) S.injury = Math.max(S.injury, 600);
+    if (!quiet && S.hunt && S.hunt.r === B.r) {
+      S.hunt.d = Math.max(0, B.d - 3); S.hunt.wait = G.now() + (retreat ? 3000 : 8000);
+      log((retreat ? '氣血見底且無丹可服，' : '力竭敗退（負傷十分鐘），') + '退回' + rn + '第 ' + S.hunt.d + ' 層，稍事調息後再戰。', retreat ? '' : 'bad');
+    }
+    setTimeout(() => { if (this.B === B) { this.B = null; UI.battleUI(false); } Save.write(); }, retreat ? 100 : 900);
   },
-  stop(force) { if (!this.B) return; if (this.B.kind === 'rt') this.endRT(true); else if (force) { this.B = null; UI.battleUI(false); } },
+  stop(force) { if (!this.B) return; if (this.B.kind === 'rt') this.endRT(true, true); else if (force) { this.B = null; UI.battleUI(false); } },
 
   /* =================== 回合戰：首領／大比／心魔 =================== */
   startTB(o) { // o:{name, kind, hero:bool, robe, hp, atk, scale, boss, r, onEnd}
-    if (this.active()) return;
+    if (this.fighting()) return; this.pauseRT();
     const st = F.stats();
     this.B = { kind: 'tb', o, st, t: 0, turn: 1, h: { hp: st.hp, max: st.hp, sh: 0, cd: {}, guard: 0, mode: 'idle', a: 1, face: 0 }, f: { hp: o.hp, max: o.hp, atk: o.atk, mode: 'idle', a: 1, charge: 0 }, busy: 0, auto: !!S.opt.tbAuto, fx: [], lines: ['對手：' + o.name], over: 0 };
     UI.battleUI(true, 'tb');

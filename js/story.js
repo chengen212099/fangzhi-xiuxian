@@ -132,7 +132,7 @@ const Story = (() => {
       const nw = [];
       for (const c of CH) if (S.st >= c.st && (!c.if || c.if()) && !s.done[c.id] && !s.q.some(q => q.id === c.id)) { let i = s.q.findIndex(q => q.t === 'ev'); if (i < 0) i = s.q.length; s.q.splice(i, 0, { t: 'ch', id: c.id }); nw.push(c.n); }
       if (nw.length) UI.toast(nw.length > 1 ? '傳記新篇 ×' + nw.length + '，點右上「卷」閱讀' : '傳記新篇：' + nw[0]);
-      if (Bat.active()) return;
+      if (Bat.fighting()) return;
       s.evT += dt;
       if (s.evT >= s.evN && s.q.filter(q => q.t === 'ev').length < 3) {
         s.evT = 0; s.evN = 1200 + U.r() * 1500;
@@ -154,13 +154,13 @@ const Story = (() => {
       else { s.q.splice(i, 1); s.done[e.id] = 1; out = e.go ? e.go() : ''; }
       if (it.t === 'ch') S.stat.chapters = Object.keys(s.done).filter(k => k[0] === 'c').length;
       log((it.t === 'ch' ? '【' + e.n + '】' : '奇遇・' + e.n + '：') + (out || '').slice(0, 80));
-      if (Bat.active()) return UI.close();
+      if (Bat.fighting()) return UI.close();
       UI.modal(`<h3>${U.esc(e.n)}</h3><p style="line-height:1.9">${U.esc(out || '……')}</p>${s.q.length ? `<div class="row"><button class="gold" data-a="storyOpen">下一則（${s.q.length}）</button></div>` : ''}`);
       Save.write();
     },
     spar() {
       const d = U.day(G.now()); if (st().spar === d) return UI.toast('今日已切磋');
-      if (Bat.active()) return UI.toast('戰鬥中');
+      if (Bat.fighting()) return UI.toast('戰鬥中');
       st().spar = d;
       duel('王蟬（切磋）', '#3a2f3a', 1, win => { const r = win ? J(R.con(15), R.exp(90), R.npc('ye', 2)) : J(R.exp(40), R.npc('ye', 1)); UI.summary({ title: '與王蟬切磋', rows: [['結果', win ? '勝' : '敗'], ['所得', r]] }); });
     },

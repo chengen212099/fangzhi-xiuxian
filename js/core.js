@@ -181,8 +181,8 @@ const Save = {
   set(k, v) { try { localStorage.setItem(k, v); return true; } catch (e) { Save.ok = false; return false; } },
   write() { if (G.sim) return; S.last = G.now();
     // 秘境中存檔時，一併記下尚未結算的戰利品；若遊戲被關掉，下次開啟時自動補結算
-    const B = typeof Bat !== 'undefined' && Bat.B; if (B && B.kind === 'rt' && !B.over) S.pend = { bag: B.bag, n: D.REG[B.r].n, r: B.r, d: B.d, kills: B.kills, kpm: B.t > 60 ? B.kills / B.t * 60 : 10 }; else delete S.pend;
-    Save.set(KEY, JSON.stringify(S)); delete S.pend; },
+    const B = typeof Bat !== 'undefined' && Bat.B; if (S.hunt && B && B.kind === 'rt' && !B.over && B.r === S.hunt.r) { S.hunt.d = B.d; if (B.t > 60) S.hunt.kpm = B.kills / B.t * 60; }
+    Save.set(KEY, JSON.stringify(S)); },
   backup() { if (G.sim) return; const i = Math.floor(G.now() / 6e5) % 3; Save.set(KEY + '_bak' + i, JSON.stringify({ t: G.now(), s: S })); },
   backups() { const r = []; for (let i = 0; i < 3; i++) { const v = Save.get(KEY + '_bak' + i); if (v) try { const o = JSON.parse(v); r.push({ i, t: o.t, st: o.s.st }); } catch (e) { } } return r.sort((a, b) => b.t - a.t); },
   restore(i) { const v = Save.get(KEY + '_bak' + i); if (!v) return false; S = migrate(JSON.parse(v).s); Save.write(); return true; },

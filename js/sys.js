@@ -96,7 +96,7 @@ const Sys = {
     const pd = U.cl(.04 + .025 * L + .03 * tier - gui * .01, .02, .5);
     if (U.r() < pd) {
       S.demon = Math.min(100, S.demon + 15 + 5 * L);
-      if (S.demon >= 100 && window.Bat && Bat.active()) { S.demon = 99; S.ins += c * .5; log('戰鬥中心魔驟起，你強行壓下（返還半數悟道點）。下次參悟前宜先服清心丹。', 'bad'); cb && cb(); return; }
+      if (S.demon >= 100 && Bat.fighting()) { S.demon = 99; S.ins += c * .5; log('戰鬥中心魔驟起，你強行壓下（返還半數悟道點）。下次參悟前宜先服清心丹。', 'bad'); cb && cb(); return; }
       if (S.demon >= 100) { log('心魔入體！須於幻境中斬卻心魔。', 'bad'); if (window.Bat && !G.sim) Bat.demon(win => { if (win) { S.demon = 20; S.tech[id] = L + 1; log('斬破心魔，' + T.n + '突破第 ' + (L + 1) + ' 重。', 'up'); } else { S.demon = 60; S.injury = 1800; log('心魔反噬，經脈受創。', 'bad'); }
         UI.summary({ title: win ? '斬破心魔' : '心魔反噬', rows: win ? [['功法', T.n + ' 第 ' + (L + 1) + ' 重'], ['心魔', '降至 20']] : [['心魔', '降至 60'], ['傷勢', '經脈受創 30 分鐘']] }); cb && cb(); }); else { S.demon = 60; } return; }
       S.ins += c * .5; log('參悟時心魔驟起，功虧一簣（返還半數悟道點）。心魔 ' + Math.round(S.demon), 'bad');

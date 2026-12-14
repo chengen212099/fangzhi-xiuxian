@@ -77,7 +77,7 @@ const UI = {
     },
     realm() {
       const un = Sys.unlockedReg();
-      const opt = `<div class="card"><div class="row"><label class="row"><input type="checkbox" data-a="opt" data-x="deeper" ${S.opt.deeper ? 'checked' : ''}> 每斬十五妖自動深入</label><label class="row"><input type="checkbox" data-a="opt" data-x="stopNoPill" ${S.opt.stopNoPill ? 'checked' : ''}> 無丹低血安全撤退</label><label class="row"><input type="checkbox" data-a="opt" data-x="afk" ${S.opt.afk !== false ? 'checked' : ''}> 離開遊戲時繼續掛機 ${UI.q('afk')}</label>
+      const opt = `<div class="card"><div class="row"><label class="row"><input type="checkbox" data-a="opt" data-x="deeper" ${S.opt.deeper ? 'checked' : ''}> 每斬十五妖自動深入</label><label class="row"><input type="checkbox" data-a="opt" data-x="stopNoPill" ${S.opt.stopNoPill ? 'checked' : ''}> 無丹低血安全撤退</label><label class="row"><input type="checkbox" data-a="opt" data-x="afk" ${S.opt.afk !== false ? 'checked' : ''}> 離線時繼續斬妖 ${UI.q('afk')}</label>
         <label class="row">服丹線 <select data-a="healAt">${[.3, .4, .5, .6].map(v => `<option value="${v}" ${S.opt.healAt === v ? 'selected' : ''}>${v * 100}%</option>`).join('')}</select></label>
         <label class="row">腳下陣法 <select data-a="form"><option value="">無</option>${['f_kill', 'f_guard'].filter(f => Inv.n(f)).map(f => `<option value="${f}" ${S.formOn === f ? 'selected' : ''}>${D.FORM[f].n}</option>`).join('')}</select></label>
         <label class="row">傀儡 <select data-a="pup"><option value="-1">無</option>${S.pups.map((p, i) => `<option value="${i}" ${S.pupOn === i ? 'selected' : ''}>${D.PUP[p].n}</option>`).join('')}</select></label></div>
@@ -86,7 +86,7 @@ const UI = {
         const lock = i > un, left = 3 - ((S.farm.b || [])[i] || 0);
         return `<div class="card" style="border-left:4px solid ${R.acc}"><div class="hd"><b>${R.n}</b><span class="mute">建議 ${D.ST[Math.min(D.MAXST, R.st)].n}</span></div><span class="mute">${R.ld}</span>
         <span class="mute">最深 ${S.depthMax[i]} 層　今日已斬 ${S.farm.n[i]}（掉落 ${U.pct(F.dropMult(i))}）</span>
-        <div class="row">${lock ? '<span class="mute">境界不足，無法感應此地。</span>' : UI.btn('enter', i, '入秘境', 'gold', Bat.active()) + UI.btn('boss', i, '挑戰' + D.BOSS[i] + (left > 0 ? '' : '（獎勵遞減）'), 'sm', Bat.active() || S.depthMax[i] < 10)}</div>${!lock && S.depthMax[i] < 10 ? '<span class="mute">深入十層後可挑戰首領</span>' : ''}</div>`;
+        <div class="row">${lock ? '<span class="mute">境界不足，無法感應此地。</span>' : (S.hunt && S.hunt.r === i ? '<span class="chip">掛機中</span>' : UI.btn('enter', i, Bat.active() ? '改到此地' : '入秘境', 'gold', Bat.fighting())) + UI.btn('boss', i, '挑戰' + D.BOSS[i] + (left > 0 ? '' : '（獎勵遞減）'), 'sm', Bat.fighting() || S.depthMax[i] < 10)}</div>${!lock && S.depthMax[i] < 10 ? '<span class="mute">深入十層後可挑戰首領</span>' : ''}</div>`;
       }).join('');
       return `<h2>秘境輿圖 ${UI.q('battle')} ${UI.q('view')}</h2>${opt}<div class="grid" style="margin-top:10px">${cards}</div>`;
     },
@@ -145,7 +145,7 @@ const UI = {
       const shop = Sys.sectShop.map((it, i) => `<div class="card"><div class="hd">${UI.ic(it.id)}<span class="chip">${D.RANK[it.r || 1].n}</span></div>${UI.btn('sbuy', i, '兌換（' + it.c + ' 貢獻）', 'ghost sm', S.sect.rank < (it.r || 1) || S.sect.con < it.c)}</div>`).join('');
       return `<h2>${D.SECT} ${UI.q('sect')}</h2><div class="card"><div class="hd"><b>${R.n}</b><span>貢獻 ${U.f(S.sect.con)}</span></div><span class="mute">每日俸祿 ${U.f(R.pay * (1 + S.st * .08))} 靈石</span>${N ? `<span class="mute">晉升${N.n}：貢獻 ${U.f(N.c)}、境界 ${D.ST[N.st].n}</span>${UI.btn('promote', '', '申請晉升', 'sm', S.sect.con < N.c || S.st < N.st)}` : ''}</div>
       <h2>今日任務</h2><div class="grid">${tasks}</div>
-      <h2>宗門大比</h2><div class="card"><span class="mute">每日一次，三輪回合戰，對手隨你的實力浮動。</span>${UI.btn('tour', '', S.sect.tour === d ? '今日已參加' : '參加大比', 'gold sm', S.sect.tour === d || Bat.active())}</div>
+      <h2>宗門大比</h2><div class="card"><span class="mute">每日一次，三輪回合戰，對手隨你的實力浮動。</span>${UI.btn('tour', '', S.sect.tour === d ? '今日已參加' : '參加大比', 'gold sm', S.sect.tour === d || Bat.fighting())}</div>
       <h2>藏經閣兌換</h2><div class="grid">${shop}</div>`;
     },
     mkt() {
@@ -182,7 +182,7 @@ const UI = {
   battleUI(on, kind) {
     document.body.classList.toggle('fight', !!on);
     if (!on) { for (const k of ['ovB', 'ovR', 'hud', 'foeHud', 'tblog']) $(k).innerHTML = ''; UI.render(); setTimeout(() => Bat.resize && Bat.resize(), 50); return; }
-    UI.ovKind = kind || 'rt'; UI.ovTick(); UI.render(); if ($('stage').getBoundingClientRect().top < 0 || innerWidth < 1000) $('stage').scrollIntoView({ block: 'start', behavior: 'smooth' }); setTimeout(() => Bat.resize && Bat.resize(), 50);
+    UI.ovKind = kind || 'rt'; UI.ovTick(); UI.render(); if (!UI.quiet && ($('stage').getBoundingClientRect().top < 0 || innerWidth < 1000)) $('stage').scrollIntoView({ block: 'start', behavior: 'smooth' }); setTimeout(() => Bat.resize && Bat.resize(), 50);
   },
   hb(lab, v, m, cls, sh) { return `<div class="hb"><span>${lab}</span><div class="prog ${cls}"><i style="width:${U.cl(v / m * 100, 0, 100)}%"></i>${sh ? `<span class="sh" style="width:${U.cl(sh / m * 100, 0, 100)}%"></span>` : ''}</div><span>${U.f(v)}/${U.f(m)}</span></div>`; },
   ovTick() {
@@ -194,7 +194,7 @@ const UI = {
       $('hud')._set = `<div class="chipr"><span class="chip lt">${R.n}・第 ${B.d} 層</span></div><div class="chipr"><span class="chip">妖獸 ${alive}/10・每 2.6 秒一隻</span><span class="chip">擊敗 <b>${B.kills}</b></span></div><div class="chipr"><span class="chip">靈石 <b>+${U.f(B.bag.ls)}</b></span>${S.formOn ? `<span class="chip">${U.esc(Inv.name(S.formOn))}</span>` : ''}${cb ? `<span class="chip cb">連斬 ×${B.combo}</span>` : ''}</div>` +
         UI.hb('氣血', h.hp, h.max, 'hp', h.sh) + say;
       $('foeHud')._set = '';
-      $('ovR')._set = `<button data-a="retreat">撤退結算</button><button class="${S.opt.deeper ? 'on' : ''}" data-a="optq" data-x="deeper">${S.opt.deeper ? '深入中' : '停留本層'}</button>`;
+      $('ovR')._set = `<button data-a="retreat">離開秘境</button><button class="${S.opt.deeper ? 'on' : ''}" data-a="optq" data-x="deeper">${S.opt.deeper ? '深入中' : '停留本層'}</button>`;
       const heal = Inv.n('p_heal') + Inv.n('p_heal2');
       ob._set = `<button class="pill" disabled title="氣血低於設定時自動服用">回春丹 ×${heal}</button>` + D.SK.filter(k => k.id !== 'sword' && (S.sk[k.id] || 0) > 0 && S.st >= k.req && (k.id !== 'art' || S.eq >= 0)).map(k => { const p = U.cl((h.cd[k.id] || 0) / k.cd * 100, 0, 100); return `<button class="sk" data-a="cast" data-x="${k.id}" aria-label="${k.n}"><span class="cd" style="--p:${p}%"></span><span>${k.n.length > 3 ? k.n.slice(0, 2) + '<br>' + k.n.slice(2) : k.n}</span></button>`; }).join('');
     } else if (B.kind === 'tb') {
@@ -225,10 +225,10 @@ const UI = {
       case 'body': Sys.bodyTry(); break;
       case 'soul': Sys.soulPick(x); break;
       case 'sk': Sys.skUp(x); break;
-      case 'enter': Bat.startRT(n); break;
+      case 'enter': S.hunt = { r: n, d: 0 }; Bat.startRT(n); break;
       case 'boss': Bat.boss(n); break;
       case 'cast': if (Bat.B && Bat.B.kind === 'rt') Bat.cast(Bat.B, x, true); return;
-      case 'retreat': Bat.stop(); return;
+      case 'retreat': delete S.hunt; Bat.stop(); log('離開秘境，回洞府打坐。'); Save.write(); return;
       case 'optq': S.opt[x] = !S.opt[x]; UI.ovTick(); return;
       case 'tb': Bat.tbDo(x); UI.ovTick(); return;
       case 'tbauto': if (Bat.B) { Bat.B.auto = S.opt.tbAuto = !Bat.B.auto; if (Bat.B.auto && !Bat.B.busy) Bat.tbAuto(); } UI.ovTick(); return;
@@ -298,29 +298,28 @@ const UI = {
     S = Save.load() || newState();
     Sys.mktTick(); daily();
     if (!S.sect.tasks.length) Sys.genTasks();
-    let pendTxt = '', afk = null; { const p = S.pend; delete S.pend; if (p && p.bag) {
-      Sys.bankBag(p.bag, 1, '秘境'); pendTxt = `上次在${p.n}斬妖 ${p.kills} 隻後離開，該趟戰利品已自動結算：靈石 ${U.f(p.bag.ls)}、修為 ${U.f(p.bag.exp)}${Object.keys(p.bag.items).length ? '，另有材料若干' : ''}。`;
-      if (p.r !== undefined && S.opt.afk !== false) { afk = { r: p.r, d: p.d || 0, kpm: p.kpm }; const sec = (G.now() - S.last) / 1000; if (sec >= 60) { const bag = Sys.afkFarm(afk, sec); Sys.bankBag(bag, 1, '掛機'); pendTxt += Sys.afkTxt(afk, bag); } }
-      log(pendTxt, 'up'); } } // 不在此存檔：存檔會更新離線起算時間
-    const off = offline(!!afk && (G.now() - S.last) / 1000 >= 60);
+    let pendTxt = '', afk = null;
+    { const p = S.pend; delete S.pend; if (p && p.bag) { Sys.bankBag(p.bag, 1, '秘境'); if (p.r !== undefined && !S.hunt) S.hunt = { r: p.r, d: p.d || 0, kpm: p.kpm }; } } // 舊版存檔相容
+    if (S.hunt && S.opt.afk !== false) { afk = S.hunt; const sec = (G.now() - S.last) / 1000; if (sec >= 60) { const bag = Sys.afkFarm(afk, sec); Sys.bankBag(bag, 1, '掛機'); pendTxt = Sys.afkTxt(afk, bag); log(pendTxt, 'up'); } }
+    const off = offline(!!afk);
     UI.init(); Bat.init($('cv'));
-    if (afk && afk.r <= Sys.unlockedReg()) setTimeout(() => { if (!Bat.B) { Bat.startRT(afk.r); if (Bat.B) Bat.B.d = afk.d; } }, 300); // 自動重返秘境
     UI.render();
     if (!S.nameSet) UI.askName();
     else if (off) UI.modal(`<h3>出關</h3><p>${off.txt}</p>${pendTxt ? `<p>${pendTxt}</p>` : ''}`);
-    else if (pendTxt) UI.modal(`<h3>秘境結算</h3><p>${pendTxt}</p>`);
+    else if (pendTxt) UI.modal(`<h3>掛機</h3><p>${pendTxt}</p>`);
     else if (S.stat.play < 5) UI.modal(`<h3>放置修仙</h3><p>你是越國五里溝出身的凡人少年${U.esc(S.name)}，四靈根，資質平平，身上只有一只來歷不明的綠色小瓶。</p><p class="mute">打坐自會積累修為；修為圓滿後衝關。入秘境斬妖可得靈石與材料，煉丹、築府、收服靈獸。點擊任意「?」查看說明。</p>`);
     let acc = 0, last = Date.now(), sv = 0, bk = 0;
     setInterval(() => {
       const now = Date.now(), dt = Math.min(5, (now - last) / 1000); last = now;
       G.tick(dt); acc += dt; sv += dt; bk += dt;
       if (Bat.active()) UI.ovTick();
+      if (S.hunt && !Bat.B && !(S.hunt.wait > G.now()) && S.hunt.r <= Sys.unlockedReg()) { const h = S.hunt; UI.quiet = 1; Bat.startRT(h.r); UI.quiet = 0; if (Bat.B && Bat.B.kind === 'rt') Bat.B.d = h.d || 0; }
       if (acc >= 1) { acc = 0; UI.render(); }
       if (sv >= 10) { sv = 0; Save.write(); }
       if (bk >= 600) { bk = 0; Save.backup(); }
     }, 250);
-    addEventListener('visibilitychange', () => { if (document.hidden) Save.write(); else { const B = Bat.B, sec = (G.now() - S.last) / 1000; let at = ''; if (B && B.kind === 'rt' && !B.over && sec >= 60 && S.opt.afk !== false) { const a = { r: B.r, d: B.d, kpm: B.t > 60 ? B.kills / B.t * 60 : 10 }, bag = Sys.afkFarm(a, sec); B.kills += bag.n; at = Sys.afkTxt(a, bag) + '（已併入本趟行囊，撤退時一併結算）'; const T = B.bag; T.ls += bag.ls; T.exp += bag.exp; for (const k in bag.items) T.items[k] = (T.items[k] || 0) + bag.items[k]; T.pets.push(...bag.pets); }
-      const o = offline(!!at); if (o) { last = Date.now(); UI.modal(`<h3>出關</h3><p>${o.txt}</p>${at ? `<p>${at}</p>` : ''}`); } } });
+    addEventListener('visibilitychange', () => { if (document.hidden) Save.write(); else { const B = Bat.B, sec = (G.now() - S.last) / 1000; let at = ''; if (S.hunt && sec >= 60 && S.opt.afk !== false) { const a = S.hunt, bag = Sys.afkFarm(a, sec); Sys.bankBag(bag, 1, '掛機'); if (B && B.kind === 'rt' && !B.over) B.kills += bag.n; at = Sys.afkTxt(a, bag); }
+      const o = offline(!!S.hunt && S.opt.afk !== false); if (o) { last = Date.now(); UI.modal(`<h3>出關</h3><p>${o.txt}</p>${at ? `<p>${at}</p>` : ''}`); } } });
     addEventListener('pagehide', () => Save.write());
     window.claude?.hot?.snapshot?.(() => S);
   };

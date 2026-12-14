@@ -158,7 +158,7 @@ const XT = (() => {
     foeOf, reward,
     climb() {
       if (S.st < TOWER_ST) return toast('結丹之後方可進入虛天殿');
-      if (Bat.active()) return toast('戰鬥中');
+      if (Bat.fighting()) return toast('戰鬥中');
       const t = T(), start = t.best; let fl = t.best + 1; const got = { ls: 0, it: {} };
       const next = () => {
         const o = foeOf(fl);
