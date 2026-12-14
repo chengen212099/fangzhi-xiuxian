@@ -180,9 +180,9 @@ const UI = {
   },
   /* ---------- 戰鬥覆蓋按鈕 ---------- */
   battleUI(on, kind) {
-    document.body.classList.toggle('fight', !!on);
-    if (!on) { for (const k of ['ovB', 'ovR', 'hud', 'foeHud', 'tblog']) $(k).innerHTML = ''; UI.render(); setTimeout(() => Bat.resize && Bat.resize(), 50); return; }
-    UI.ovKind = kind || 'rt'; UI.ovTick(); UI.render(); if (!UI.quiet && ($('stage').getBoundingClientRect().top < 0 || innerWidth < 1000)) $('stage').scrollIntoView({ block: 'start', behavior: 'smooth' }); setTimeout(() => Bat.resize && Bat.resize(), 50);
+    document.body.classList.toggle('fight', !!on && !!kind && kind !== 'rt'); // 秘境掛機維持一般版面，只有首領、天劫等才放大戰鬥畫面
+    if (!on) { for (const k of ['ovB', 'ovR', 'hud', 'foeHud', 'tblog']) $(k)._set = ''; /* 用 _set 清空，快取才會同步，重進時按鈕才會再出現 */ UI.render(); setTimeout(() => Bat.resize && Bat.resize(), 50); return; }
+    UI.ovKind = kind || 'rt'; UI.ovTick(); UI.render(); if (!UI.quiet && kind && kind !== 'rt' && ($('stage').getBoundingClientRect().top < 0 || innerWidth < 1000)) $('stage').scrollIntoView({ block: 'start', behavior: 'smooth' }); setTimeout(() => Bat.resize && Bat.resize(), 50);
   },
   hb(lab, v, m, cls, sh) { return `<div class="hb"><span>${lab}</span><div class="prog ${cls}"><i style="width:${U.cl(v / m * 100, 0, 100)}%"></i>${sh ? `<span class="sh" style="width:${U.cl(sh / m * 100, 0, 100)}%"></span>` : ''}</div><span>${U.f(v)}/${U.f(m)}</span></div>`; },
   ovTick() {
