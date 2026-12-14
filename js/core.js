@@ -132,6 +132,9 @@ function advance(dt, mode) { // mode: 'on' 線上打坐, 'bat' 戰鬥中, 'off' 
   const cap = F.req(S.st) * (S.st >= D.MAXST ? 1 : 1.0);
   if (S.exp > cap) S.exp = cap;
   if (S.opt.autoMinor && S.exp >= cap) Sys.tryMinor(true);
+  if (S.opt.autoMajor && !G.sim && S.exp >= cap && Sys.isMajorGate() && !(typeof Bat !== 'undefined' && Bat.fighting())) { // 大境界自動衝擊瓶頸：依設定服丹，丹藥不足就等
+    const M = D.MAJ[D.ST[S.st + 1].mi], n = Math.min(3, S.opt.majorPills ?? 1); if (!M.pill || Inv.n(M.pill) >= n) Sys.tryMajor(M.pill ? n : 0);
+  }
   // 悟道點、神魂、器靈
   const ming = S.soul.id === 'ming' ? S.soul.lv : 0;
   S.ins += dt * .05 * (1 + ming * .08 + S.inherit);

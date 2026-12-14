@@ -21,7 +21,7 @@ const UI = {
       <label style="display:block;margin:12px 0 4px">你的名字</label>
       <div class="row" style="gap:8px"><input id="nmIn" maxlength="8" value="${U.esc(S.name)}" autocomplete="off" style="flex:1;padding:8px 12px;border-radius:10px;border:1px solid var(--line2);background:var(--card2);font-size:18px">
       <button class="gold" id="nmOk">踏入仙途</button></div>
-      <p class="mute" style="font-size:13px;margin-top:8px">一至八個字，之後可在「道途」分頁更改。打坐自會積累修為；修為圓滿後衝關。入秘境斬妖可得靈石與材料。點擊任意「?」查看說明。</p>`);
+      <p class="mute" style="font-size:13px;margin-top:8px">一至八個字，之後可在「道途」分頁更改。打坐自會積累修為；修為圓滿後衝擊瓶頸。入秘境斬妖可得靈石與材料。點擊任意「?」查看說明。</p>`);
     const inp = $('nmIn'), ok = () => { const v = inp.value.replace(/[<>"'&\s]/g, '').slice(0, 8); if (!v) return UI.toast('請輸入名字'); S.name = v; S.nameSet = 1; Save.write(); UI.close(); UI.render(); UI.toast('歡迎，' + v); };
     $('nmOk').onclick = ok; inp.onkeydown = e => { if (e.key === 'Enter') ok(); };
   },
@@ -38,7 +38,7 @@ const UI = {
     const nx = D.ST[S.st + 1];
     $('bar').innerHTML = `<div class="who"><b class="nm">${U.esc(S.name)}</b><span class="rp">${st.n}</span><span class="mute">${D.RANK[S.sect.rank].n}</span>
       <span class="res"><span title="靈石"><i class="gem"></i>${U.f(S.ls)}</span><span title="宗門貢獻"><i class="coin"></i>${U.f(S.sect.con)}</span><span class="pw">戰力 ${U.f(F.power())}</span></span></div>
-      <div><div class="pl"><span>修為${nx ? '（距' + nx.n + (S.exp >= req ? '：可衝關' : '約 ' + U.t(left)) + '）' : ''}</span><b>${U.f(S.exp)} / ${U.f(req)}</b></div><div class="prog"><i style="width:${U.cl(S.exp / req * 100, 0, 100)}%"></i></div></div>
+      <div><div class="pl"><span>修為${nx ? '（距' + nx.n + (S.exp >= req ? '：可衝擊瓶頸' : '約 ' + U.t(left)) + '）' : ''}</span><b>${U.f(S.exp)} / ${U.f(req)}</b></div><div class="prog"><i style="width:${U.cl(S.exp / req * 100, 0, 100)}%"></i></div></div>
       <div class="meta"><span>修煉 <b>${U.f(rate)}</b>/秒</span><span>靈根 <b>${S.root.el.join('')}${D.ROOTQ[S.root.q].n}</b></span><span class="${warn ? 'bad' : ''}">壽元 <b>${Math.floor(S.age)}</b>/${lm} 載</span>` +
       (S.demon >= 1 ? `<span class="${S.demon > 50 ? 'bad' : ''}">心魔 <b>${Math.round(S.demon)}</b></span>` : '') + (S.tox >= 1 ? `<span>丹毒 <b>${Math.round(S.tox)}</b></span>` : '') + (S.reb ? `<span>宿慧 ${S.reb} 層</span>` : '') + '</div>';
     $('sect').textContent = D.SECT;
@@ -50,12 +50,12 @@ const UI = {
       const gate = Sys.isMajorGate(), full = S.exp >= F.req(S.st), parts = F.bonusParts();
       let bt = '';
       if (S.st >= D.MAXST) bt = '<p>已臻渡劫大圓滿。前路茫茫，唯有繼續打磨。</p>';
-      else if (!gate) bt = `<div class="row">${UI.btn('minor', '', '衝關（' + U.pct(Sys.minorRate()) + '）', 'gold', !full)}<label class="row mute"><input type="checkbox" data-a="opt" data-x="autoMinor" ${S.opt.autoMinor ? 'checked' : ''}> 修為圓滿自動衝關</label></div>`;
+      else if (!gate) bt = `<div class="row">${UI.btn('minor', '', '衝擊瓶頸（' + U.pct(Sys.minorRate()) + '）', 'gold', !full)}<label class="row mute"><input type="checkbox" data-a="opt" data-x="autoMinor" ${S.opt.autoMinor ? 'checked' : ''}> 修為圓滿自動衝擊瓶頸</label></div>`;
       else {
-        const M = D.MAJ[D.ST[S.st + 1].mi], have = Inv.n(M.pill), sel = Math.min(UI.sel.pills ?? Math.min(have, 1), have, 3);
+        const M = D.MAJ[D.ST[S.st + 1].mi], have = Inv.n(M.pill), want = UI.sel.pills ?? S.opt.majorPills ?? 1, sel = Math.min(want, have, 3);
         bt = `<p>欲破 <b>${M.n}</b>：需${UI.ic(M.pill)}（持有 ${have}）。${M.trib ? '突破後須渡 <b>' + M.trib + '</b> 道天雷（避雷符 ' + Inv.n('t_thunder') + ' 張）。' : ''}</p>
         <div class="row">服用 ${[0, 1, 2, 3].map(n => `<button class="sm ${sel === n ? 'gold' : 'ghost'}" data-a="pills" data-x="${n}" ${n > have ? 'disabled' : ''}>${n} 枚</button>`).join('')}</div>
-        <div class="row">${UI.btn('major', sel, '衝擊' + M.n + '（成功率 ' + U.pct(Sys.majorRate(sel)) + '）', 'gold', !full)}</div>`;
+        <div class="row">${UI.btn('major', sel, '衝擊' + M.n + '（成功率 ' + U.pct(Sys.majorRate(sel)) + '）', 'gold', !full)}<label class="row mute"><input type="checkbox" data-a="opt" data-x="autoMajor" ${S.opt.autoMajor ? 'checked' : ''}> 修為圓滿自動衝擊（服 ${want} 枚，丹藥不足時等待）</label></div>`;
       }
       const pills = ['p_qi', 'p_qi2', 'p_calm', 'p_life', 'p_wash'].filter(i => Inv.n(i));
       const pr = Sys.pendingRoot;
@@ -234,7 +234,7 @@ const UI = {
       case 'close': UI.close(); break;
       case 'view': S.opt.view = x === 'tp' || x === 'fp' ? x : S.opt.view === 'fp' ? 'tp' : 'fp'; UI.bar(); return;
       case 'minor': Sys.tryMinor(); break;
-      case 'pills': UI.sel.pills = n; break;
+      case 'pills': UI.sel.pills = n; S.opt.majorPills = n; break;
       case 'major': Sys.tryMajor(n); break;
       case 'eat': Sys.eat(x); break;
       case 'wash': Sys.washAccept(n === 1); break;
@@ -337,7 +337,7 @@ const UI = {
     if (!S.nameSet) UI.askName();
     else if (off) UI.modal(`<h3>出關</h3><p>${off.txt}</p>${pendTxt ? `<p>${pendTxt}</p>` : ''}`);
     else if (pendTxt) UI.modal(`<h3>掛機</h3><p>${pendTxt}</p>`);
-    else if (S.stat.play < 5) UI.modal(`<h3>放置修仙</h3><p>你是越國五里溝出身的凡人少年${U.esc(S.name)}，四靈根，資質平平，身上只有一只來歷不明的綠色小瓶。</p><p class="mute">打坐自會積累修為；修為圓滿後衝關。入秘境斬妖可得靈石與材料，煉丹、築府、收服靈獸。點擊任意「?」查看說明。</p>`);
+    else if (S.stat.play < 5) UI.modal(`<h3>放置修仙</h3><p>你是越國五里溝出身的凡人少年${U.esc(S.name)}，四靈根，資質平平，身上只有一只來歷不明的綠色小瓶。</p><p class="mute">打坐自會積累修為；修為圓滿後衝擊瓶頸。入秘境斬妖可得靈石與材料，煉丹、築府、收服靈獸。點擊任意「?」查看說明。</p>`);
     let acc = 0, last = Date.now(), sv = 0, bk = 0;
     setInterval(() => {
       const now = Date.now(), dt = Math.min(5, (now - last) / 1000); last = now;

@@ -6,8 +6,8 @@ const Sys = {
   minorRate() { return U.cl(.95 - .004 * S.st - S.demon / 600, .5, .95); },
   tryMinor(auto) {
     if (S.st >= D.MAXST || S.exp < F.req(S.st) || Sys.isMajorGate()) return false;
-    if (U.r() < Sys.minorRate()) { S.exp = 0; S.st++; if (!G.sim) Bat.flare = 1; log('衝關成功，晉入 ' + D.ST[S.st].n, 'up'); toast('晉入 ' + D.ST[S.st].n); return true; }
-    S.exp *= .9; log('衝關受阻，修為散去一成。', 'bad'); return false;
+    if (U.r() < Sys.minorRate()) { S.exp = 0; S.st++; if (!G.sim) Bat.flare = 1; log('衝擊瓶頸成功，晉入 ' + D.ST[S.st].n, 'up'); toast('晉入 ' + D.ST[S.st].n); return true; }
+    S.exp *= .9; log('衝擊瓶頸受阻，修為散去一成。', 'bad'); return false;
   },
   majorRate(pills) {
     const m = D.ST[S.st + 1].mi, M = D.MAJ[m];
