@@ -6,7 +6,7 @@ const Sys = {
   minorRate() { return U.cl(.95 - .004 * S.st - S.demon / 600, .5, .95); },
   tryMinor(auto) {
     if (S.st >= D.MAXST || S.exp < F.req(S.st) || Sys.isMajorGate()) return false;
-    if (U.r() < Sys.minorRate()) { S.exp = 0; S.st++; if (!G.sim && window.Bat) Bat.flare = 1; log('衝關成功，晉入 ' + D.ST[S.st].n, 'up'); toast('晉入 ' + D.ST[S.st].n); return true; }
+    if (U.r() < Sys.minorRate()) { S.exp = 0; S.st++; if (!G.sim) Bat.flare = 1; log('衝關成功，晉入 ' + D.ST[S.st].n, 'up'); toast('晉入 ' + D.ST[S.st].n); return true; }
     S.exp *= .9; log('衝關受阻，修為散去一成。', 'bad'); return false;
   },
   majorRate(pills) {
@@ -28,11 +28,11 @@ const Sys = {
       toast(heavy ? '渡劫失敗' : '突破失敗'); done && done(false);
     };
     if (!ok) return fail(false);
-    const win = () => { S.exp = 0; S.st++; if (!G.sim && window.Bat) Bat.flare = 1; log('突破成功！晉入 ' + D.ST[S.st].n + '，壽元上限 ' + F.lifeMax() + ' 載。', 'up'); toast('大境界突破：' + D.ST[S.st].n); done && done(true); };
+    const win = () => { S.exp = 0; S.st++; if (!G.sim) Bat.flare = 1; log('突破成功！晉入 ' + D.ST[S.st].n + '，壽元上限 ' + F.lifeMax() + ' 載。', 'up'); toast('大境界突破：' + D.ST[S.st].n); done && done(true); };
     if (M.trib) {
       const r = Sys.tribPlan(m);
-      if (!G.sim && window.Bat) Bat.trib(r, () => r.ok ? (S.stat.trib++, win()) : fail(true));
-      else r.ok ? (S.stat.trib++, win()) : fail(true);
+      if (!G.sim && !Bat.fighting()) { Bat.pauseRT(); Bat.trib(r, () => r.ok ? (S.stat.trib++, win()) : fail(true));
+      } else r.ok ? (S.stat.trib++, win()) : fail(true);
     } else win();
   },
   /* 天劫：預先算好每道雷，再交給畫面播放 */
@@ -52,7 +52,7 @@ const Sys = {
     S.stat.reborn++; const old = D.ST[S.st].n;
     S.st = Math.max(0, S.st - 2); S.exp = 0; S.age = 16; S.lifeB = 0; S.lifeP = {}; S.reb = Math.min(5, S.reb + 1); S.injury = 0; S.demon = 0;
     log('壽元耗盡，於 ' + old + ' 坐化。一點真靈不昧，轉世重修，境界跌至 ' + D.ST[S.st].n + '，得宿慧一層。', 'bad');
-    toast('坐化轉世：向死而生'); if (window.Bat && Bat.active()) Bat.stop(true);
+    toast('坐化轉世：向死而生'); if (Bat.active()) Bat.stop(true);
   },
   lifePill() {
     const m = F.mi(), c = S.lifeP[m] || 0;
@@ -97,7 +97,7 @@ const Sys = {
     if (U.r() < pd) {
       S.demon = Math.min(100, S.demon + 15 + 5 * L);
       if (S.demon >= 100 && Bat.fighting()) { S.demon = 99; S.ins += c * .5; log('戰鬥中心魔驟起，你強行壓下（返還半數悟道點）。下次參悟前宜先服清心丹。', 'bad'); cb && cb(); return; }
-      if (S.demon >= 100) { log('心魔入體！須於幻境中斬卻心魔。', 'bad'); if (window.Bat && !G.sim) Bat.demon(win => { if (win) { S.demon = 20; S.tech[id] = L + 1; log('斬破心魔，' + T.n + '突破第 ' + (L + 1) + ' 重。', 'up'); } else { S.demon = 60; S.injury = 1800; log('心魔反噬，經脈受創。', 'bad'); }
+      if (S.demon >= 100) { log('心魔入體！須於幻境中斬卻心魔。', 'bad'); if (!G.sim) Bat.demon(win => { if (win) { S.demon = 20; S.tech[id] = L + 1; log('斬破心魔，' + T.n + '突破第 ' + (L + 1) + ' 重。', 'up'); } else { S.demon = 60; S.injury = 1800; log('心魔反噬，經脈受創。', 'bad'); }
         UI.summary({ title: win ? '斬破心魔' : '心魔反噬', rows: win ? [['功法', T.n + ' 第 ' + (L + 1) + ' 重'], ['心魔', '降至 20']] : [['心魔', '降至 60'], ['傷勢', '經脈受創 30 分鐘']] }); cb && cb(); }); else { S.demon = 60; } return; }
       S.ins += c * .5; log('參悟時心魔驟起，功虧一簣（返還半數悟道點）。心魔 ' + Math.round(S.demon), 'bad');
     } else { S.tech[id] = L + 1; log('參悟有成，' + T.n + '第 ' + (L + 1) + ' 重。', 'up'); }
@@ -121,6 +121,7 @@ const Sys = {
   spReq: lv => 600 * 1.7 ** lv,
   spiritUp() { const g = S.gear[S.eq]; if (!g) return; while (g.sp < 10 && g.sx >= Sys.spReq(g.sp)) { g.sx -= Sys.spReq(g.sp); g.sp++; log(D.ART[g.id].n + '器靈溫養至 ' + g.sp + ' 層。', 'up'); } },
   /* 多餘法寶：熔入本命（轉為器靈經驗，連同它自己溫養過的一半）或分解（退回約一半材料） */
+  equip(n) { const g = S.gear[n]; if (!g || n === S.eq) return; const o = S.gear[S.eq]; if (o) { const sp = g.sp, sx = g.sx; g.sp = o.sp; g.sx = o.sx; o.sp = sp; o.sx = sx; } S.eq = n; log('以心血祭煉' + D.ART[g.id].n + '為本命法寶' + (o && g.sp ? '，器靈隨主遷入（' + g.sp + ' 層）。' : '。')); },
   smeltVal(i) { const g = S.gear[i], gr = D.ART[g.id].g; let own = g.sx || 0; for (let l = 0; l < g.sp; l++) own += Sys.spReq(l); return Math.round(500 * 2.4 ** (gr - 1) + own * .5); },
   salvageMats(i) { const r = D.RC.find(x => x.o === S.gear[i].id && x.a === '器'), out = {}; if (r) for (const k in r.i) { const n = Math.floor(r.i[k] / 2); if (n > 0) out[k] = n; } return out; },
   dropGear(i) { S.gear.splice(i, 1); if (S.eq > i) S.eq--; },

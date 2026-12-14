@@ -165,7 +165,7 @@ function offline(afk) {
   const capped = Math.min(dt, 12 * 3600);
   const e0 = S.exp, st0 = S.st, ls0 = S.ls, inv0 = JSON.stringify(S.inv);
   let left = capped;
-  G.afkOff = !!afk; try { while (left > 0) { const step = Math.min(60, left); advance(step, 'off'); left -= step; } } finally { G.afkOff = false; }
+  while (left > 0) { const step = Math.min(60, left); advance(step, 'off'); left -= step; }
   Sys.dispTick(); Sys.autoFarm();
   S.last = now;
   const gained = S.st > st0 ? '突破至 ' + D.ST[S.st].n : '修為 +' + U.f(S.exp - e0);

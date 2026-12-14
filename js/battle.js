@@ -224,8 +224,10 @@ const Bat = {
   },
   endRT(retreat, quiet) { // 不再結算：戰利品已在擊殺時入包
     const B = this.B; if (!B || B.over) return; B.over = 1; const rn = D.REG[B.r].n;
-    if (!retreat) S.injury = Math.max(S.injury, 600);
-    if (!quiet && S.hunt && S.hunt.r === B.r) {
+    const esc = !retreat && !quiet && Inv.take({ t_escape: 1 }); // 土遁符：戰敗時遁地脫身，不負傷、不退層
+    if (!retreat && !esc) S.injury = Math.max(S.injury, 600);
+    if (esc && S.hunt && S.hunt.r === B.r) { S.hunt.d = B.d; S.hunt.wait = G.now() + 3000; log('氣血將盡，土遁符自行燃起，遁地脫身，毫髮無傷（餘 ' + Inv.n('t_escape') + ' 張）。'); }
+    else if (!quiet && S.hunt && S.hunt.r === B.r) {
       S.hunt.d = Math.max(0, B.d - 3); S.hunt.wait = G.now() + (retreat ? 3000 : 8000);
       log((retreat ? '氣血見底且無丹可服，' : '力竭敗退（負傷十分鐘），') + '退回' + rn + '第 ' + S.hunt.d + ' 層，稍事調息後再戰。', retreat ? '' : 'bad');
     }

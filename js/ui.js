@@ -77,7 +77,7 @@ const UI = {
     },
     realm() {
       const un = Sys.unlockedReg();
-      const opt = `<div class="card"><div class="row"><label class="row"><input type="checkbox" data-a="opt" data-x="deeper" ${S.opt.deeper ? 'checked' : ''}> 每斬十五妖自動深入</label><label class="row"><input type="checkbox" data-a="opt" data-x="stopNoPill" ${S.opt.stopNoPill ? 'checked' : ''}> 無丹低血安全撤退</label><label class="row"><input type="checkbox" data-a="opt" data-x="afk" ${S.opt.afk !== false ? 'checked' : ''}> 離線時繼續斬妖 ${UI.q('afk')}</label>
+      const opt = `<div class="card"><div class="row"><label class="row"><input type="checkbox" data-a="opt" data-x="deeper" ${S.opt.deeper ? 'checked' : ''}> 每斬十五妖自動深入</label><label class="row"><input type="checkbox" data-a="opt" data-x="stopNoPill" ${S.opt.stopNoPill ? 'checked' : ''}> 沒有回春丹且氣血危急時先退避（不負傷，退回 3 層）</label><label class="row"><input type="checkbox" data-a="opt" data-x="afk" ${S.opt.afk !== false ? 'checked' : ''}> 離線時繼續斬妖 ${UI.q('afk')}</label>
         <label class="row">服丹線 <select data-a="healAt">${[.3, .4, .5, .6].map(v => `<option value="${v}" ${S.opt.healAt === v ? 'selected' : ''}>${v * 100}%</option>`).join('')}</select></label>
         <label class="row">腳下陣法 <select data-a="form"><option value="">無</option>${['f_kill', 'f_guard'].filter(f => Inv.n(f)).map(f => `<option value="${f}" ${S.formOn === f ? 'selected' : ''}>${D.FORM[f].n}</option>`).join('')}</select></label>
         <label class="row">傀儡 <select data-a="pup"><option value="-1">無</option>${S.pups.map((p, i) => `<option value="${i}" ${S.pupOn === i ? 'selected' : ''}>${D.PUP[p].n}</option>`).join('')}</select></label></div>
@@ -118,7 +118,8 @@ const UI = {
         const own = D.ART[r.o] ? S.gear.filter(g => g.id === r.o).length : D.PUP[r.o] ? S.pups.filter(x => x === r.o).length : Inv.n(r.o);
         return `<div class="card"><div class="hd">${UI.ic(r.o)}<span class="mute" style="font-size:13px;margin-left:auto;margin-right:6px">持有 <b style="color:var(--tx)">${own}</b></span><span class="chip">${D.PIN[r.g - 1]}</span></div><span class="mute">${U.esc((D.IT[r.o] || D.FORM[r.o] || {}).d || (D.ART[r.o] ? '法寶：攻擊 +' + U.pct(D.ART[r.o].atk) + '、減傷 ' + U.pct(D.ART[r.o].def) : D.PUP[r.o] ? '傀儡：出戰協攻，威力為攻擊 ' + U.pct(D.PUP[r.o].pw) : ''))}</span><div class="row">${UI.need(r.i)}</div>
         <div class="row">${can ? UI.btn('craft', i, '煉製（' + U.pct(Sys.craftRate(r)) + '）', 'sm', !ok) + UI.btn('craft5', i, '×5', 'ghost sm', !ok) : '<span class="mute">造詣不足</span>'}</div></div>`; }).join('') + '</div>';
-      const gear = S.gear.map((g, i) => `<div class="card"><div class="hd">${UI.ic(g.id)}<span class="chip">器靈 ${g.sp} 層</span></div>${S.eq === i ? `<span class="chip">本命</span><div class="prog"><i style="width:${U.cl(g.sx / Sys.spReq(g.sp) * 100, 0, 100)}%"></i></div><div class="row">${['c1', 'c2', 'c3', 'c4', 'c5', 'c6'].filter(c => Inv.n(c)).map(c => UI.btn('feedSp', c, '以' + D.IT[c].n + '溫養（' + U.f(Inv.n(c)) + '）', 'ghost sm')).join('')}</div>` : `<div class="row">${UI.btn('equip', i, '祭煉為本命', 'ghost sm')} ${UI.btn('smeltAsk', i, '熔入本命', 'ghost sm', S.eq < 0)} ${UI.btn('salvAsk', i, '分解', 'ghost sm')}</div>`}</div>`).join('');
+      const eqSp = S.eq >= 0 && S.gear[S.eq] ? S.gear[S.eq].sp : 0, gStat = (g, sp) => '攻擊 +' + U.pct(D.ART[g.id].atk * (1 + sp * .08)) + '、減傷 ' + U.pct(D.ART[g.id].def);
+      const gear = S.gear.map((g, i) => `<div class="card"><div class="hd">${UI.ic(g.id)}<span class="chip">器靈 ${g.sp} 層</span></div><span class="mute">${S.eq === i ? '目前：' + gStat(g, g.sp) + '（器靈每層攻擊加成 +8%）' : '若祭為本命：' + gStat(g, eqSp) + (eqSp ? '（器靈 ' + eqSp + ' 層隨主遷入）' : '')}</span>${S.eq === i ? `<span class="chip">本命</span><div class="prog"><i style="width:${U.cl(g.sx / Sys.spReq(g.sp) * 100, 0, 100)}%"></i></div><div class="row">${['c1', 'c2', 'c3', 'c4', 'c5', 'c6'].filter(c => Inv.n(c)).map(c => UI.btn('feedSp', c, '以' + D.IT[c].n + '溫養（' + U.f(Inv.n(c)) + '）', 'ghost sm')).join('')}</div>` : `<div class="row">${UI.btn('equip', i, '祭煉為本命', 'ghost sm')} ${UI.btn('smeltAsk', i, '熔入本命', 'ghost sm', S.eq < 0)} ${UI.btn('salvAsk', i, '分解', 'ghost sm')}</div>`}</div>`).join('');
       return `<h2>六藝 ${UI.q('craft')}</h2><div class="row">${tabs}</div><p class="mute">${D.ARTN[a]}造詣 ${D.PIN[A.lv - 1]}　<span class="prog" style="display:inline-block;width:160px;vertical-align:middle"><i style="width:${A.lv >= 9 ? 100 : U.cl(A.x / Sys.artReq(A.lv) * 100, 0, 100)}%"></i></span></p>${body}
       <h2>法寶與器靈</h2><div class="grid">${gear || '<span class="mute">尚無法寶。煉器可得。</span>'}</div>`;
     },
@@ -249,7 +250,7 @@ const UI = {
       case 'sub': UI.sub.craft = x; break;
       case 'craft': Sys.craft(n, 1); break;
       case 'craft5': Sys.craft(n, 5); break;
-      case 'equip': S.eq = n; log('以心血祭煉' + D.ART[S.gear[n].id].n + '為本命法寶。'); break;
+      case 'equip': Sys.equip(n); break;
       case 'feedSp': Sys.feedSpirit(x); break;
       case 'smeltAsk': { const g = S.gear[n], m = S.gear[S.eq]; if (!g || !m) break; UI.modal(`<h3>熔入本命？</h3><p>將「${D.ART[g.id].n}」（器靈 ${g.sp} 層）熔入本命法寶「${D.ART[m.id].n}」，器靈經驗 +${U.f(Sys.smeltVal(n))}。</p><p class="bad">熔煉後這件法寶就消失了。</p><div class="row">${UI.btn('smelt', n, '確定熔煉', 'gold')}</div>`); break; }
       case 'salvAsk': { const g = S.gear[n]; if (!g) break; const mm = Sys.salvageMats(n); UI.modal(`<h3>分解法寶？</h3><p>分解「${D.ART[g.id].n}」（器靈 ${g.sp} 層），可取回：</p><div class="row">${Object.entries(mm).map(([k, v]) => UI.ic(k, v)).join(' ') || '些許殘料'}</div><p class="bad">分解後這件法寶就消失了，器靈也一併散去。</p><div class="row">${UI.btn('salvage', n, '確定分解', 'gold')}</div>`); break; }
