@@ -139,7 +139,7 @@ const Sys = {
   /* ---------- 洞府 ---------- */
   caveCost: lv => ({ ls: Math.round(150 * 3.1 ** (lv - 1)), o: { ['o' + Math.min(5, Math.ceil(lv / 2))]: 2 + lv } }),
   caveUp() {
-    if (S.cave.lv >= 9) return; if (S.cave.lv >= F.mi() + 2) return toast('境界不足以擴建');
+    if (S.cave.lv >= 9) return; if (S.cave.lv >= F.mi() + 2) return toast('擴建至第 ' + (S.cave.lv + 1) + ' 層需達' + D.MAJ[S.cave.lv - 1].n + '期');
     const c = Sys.caveCost(S.cave.lv); if (!Inv.has(c.o) || S.ls < c.ls) return toast('材料不足');
     Inv.take(c.o); spendLs(c.ls, '洞府擴建'); S.cave.lv++; S.plots.push({}); log('洞府擴建至第 ' + S.cave.lv + ' 層。', 'up');
   },

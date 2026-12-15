@@ -176,8 +176,9 @@ const Bat = {
       // 平滑轉身
       let da = Math.atan2(dy, dx) - h.face; da = Math.atan2(Math.sin(da), Math.cos(da)); h.face += da * Math.min(1, dt * 8);
       let mx = 0, my = 0;
-      if (d > 230) { mx = dx / d; my = dy / d; }
-      else { // 太近：朝所有貼身妖獸的反方向退；被兩面夾住時站定不動
+      const goal = B.foes.find(f => f.giant && !f.dead) || tgt, gx = goal.x - h.x, gy = goal.y - h.y, gd = Math.hypot(gx, gy); // 有上古遺種時主動走向它，沿路照打最近的妖獸
+      if (gd > (goal.giant ? 150 : 230)) { mx = gx / gd; my = gy / gd; }
+      else if (h.hp < h.max * .35) { // 站樁迎戰；只有氣血低於三成五才朝貼身妖獸的反方向退，被夾住時站定
         for (const f of B.foes) { if (f.dead) continue; const ex = h.x - f.x, ey = h.y - f.y, e = Math.hypot(ex, ey) || 1; if (e < 90) { mx += ex / e; my += ey / e; } }
         const m = Math.hypot(mx, my); if (m > .6) { mx = mx / m * .7; my = my / m * .7; } else mx = my = 0;
       }
