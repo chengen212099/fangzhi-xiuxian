@@ -339,7 +339,15 @@ const UI = {
     else if (pendTxt) UI.modal(`<h3>掛機</h3><p>${pendTxt}</p>`);
     else if (S.stat.play < 5) UI.modal(`<h3>放置修仙</h3><p>你是越國五里溝出身的凡人少年${U.esc(S.name)}，四靈根，資質平平，身上只有一只來歷不明的綠色小瓶。</p><p class="mute">打坐自會積累修為；修為圓滿後衝擊瓶頸。入秘境斬妖可得靈石與材料，煉丹、築府、收服靈獸。點擊任意「?」查看說明。</p>`);
     let acc = 0, last = Date.now(), sv = 0, bk = 0;
+    const resume = () => { // 從背景回來／計時器停擺後補算：掛機戰利品＋離線修煉（含丹毒、心魔消退）
+      const B = Bat.B, sec = (G.now() - S.last) / 1000; let at = '';
+      if (S.hunt && sec >= 60 && S.opt.afk !== false) { const a = S.hunt, bag = Sys.afkFarm(a, sec); Sys.bankBag(bag, 1, '掛機'); if (B && B.kind === 'rt' && !B.over) B.kills += bag.n; at = Sys.afkTxt(a, bag); }
+      const o = offline(!!S.hunt && S.opt.afk !== false); last = Date.now();
+      if (o) { UI.modal(`<h3>出關</h3><p>${o.txt}</p>${at ? `<p>${at}</p>` : ''}`); Save.write(); }
+    };
     setInterval(() => {
+      if (document.hidden) return; // 背景時不走線上計時（手機會把計時器降速，若照常推進會把「最後在線時間」一路往後推，回來時離線時間就被吃掉）
+      if ((Date.now() - S.last) / 1000 > 30) { resume(); return; } // 計時器被暫停過（休眠、凍結），改用離線結算補足
       const now = Date.now(), dt = Math.min(5, (now - last) / 1000); last = now;
       G.tick(dt); acc += dt; sv += dt; bk += dt;
       if (Bat.active()) UI.ovTick();
@@ -349,8 +357,7 @@ const UI = {
       if (sv >= 10) { sv = 0; Save.write(); }
       if (bk >= 600) { bk = 0; Save.backup(); }
     }, 250);
-    addEventListener('visibilitychange', () => { if (document.hidden) Save.write(); else { const B = Bat.B, sec = (G.now() - S.last) / 1000; let at = ''; if (S.hunt && sec >= 60 && S.opt.afk !== false) { const a = S.hunt, bag = Sys.afkFarm(a, sec); Sys.bankBag(bag, 1, '掛機'); if (B && B.kind === 'rt' && !B.over) B.kills += bag.n; at = Sys.afkTxt(a, bag); }
-      const o = offline(!!S.hunt && S.opt.afk !== false); if (o) { last = Date.now(); UI.modal(`<h3>出關</h3><p>${o.txt}</p>${at ? `<p>${at}</p>` : ''}`); } } });
+    addEventListener('visibilitychange', () => { if (document.hidden) Save.write(); else resume(); });
     addEventListener('pagehide', () => Save.write());
     window.claude?.hot?.snapshot?.(() => S);
   };
