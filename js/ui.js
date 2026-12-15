@@ -138,10 +138,11 @@ const UI = {
       const cards = S.pets.map(p => { const B = D.BEAST[p.sp], d = S.disp.find(x => x.pid === p.id), ac = Sys.awakeCost(p);
         return `<div class="card"><div class="hd"><span class="it"><img alt="" src="${Art.petIcon(p.sp, p.bl)}" style="width:48px;height:48px"><b>${B.n}</b></span><span class="chip">${D.BLOOD[p.bl]}</span></div>
         <span class="mute">等級 ${p.lv}　戰力 ${U.f(Sys.petPow(p))}</span>
+        <span class="mute">天賦・${B.tr}</span>
         ${d ? `<span class="mute">派遣${D.REG[d.r].n}中，${U.t((d.end - G.now()) / 1000)} 後歸</span>` : `<div class="row">${S.petOn === p.id ? '<span class="chip">出戰</span>' : UI.btn('petOn', p.id, '出戰', 'ghost sm')}${(() => { const cs = ['c1', 'c2', 'c3', 'c4', 'c5', 'c6'].filter(c => Inv.n(c)); if (!cs.length) return ''; let c = UI.petCore[p.id]; if (!cs.includes(c)) c = cs[cs.length - 1]; const dis = p.lv >= 60;
           return `<span style="display:inline-flex;gap:4px;align-items:center;flex-wrap:wrap"><select data-a="petCore" data-x="${p.id}" aria-label="選擇餵養的妖丹">${cs.map(k => `<option value="${k}"${k === c ? ' selected' : ''}>${D.IT[k].n}（${U.f(Inv.n(k))}）</option>`).join('')}</select>${UI.btn('petFeed', p.id + ':' + c, '餵 1', 'ghost sm', dis)}${UI.btn('petFeed10', p.id + ':' + c, '×10', 'ghost sm', dis)}</span>`; })()}</div>
         ${p.bl < 4 ? `<div class="row">${UI.need(ac)}${UI.btn('awaken', p.id, '血脈覺醒', 'sm')}</div>` : ''}
-        ${S.petOn !== p.id ? `<div class="row"><select data-a="dispR" data-x="${p.id}">${D.REG.slice(0, un + 1).map((R, i) => `<option value="${i}"${i === (UI.dispR[p.id] != null ? UI.dispR[p.id] : un) ? ' selected' : ''}>${R.n}</option>`).join('')}</select>${[1, 2, 4].map(h => UI.btn('disp', p.id + ':' + h, h + ' 時辰', 'ghost sm')).join('')}</div>` : ''}`}</div>`; }).join('');
+        ${S.petOn !== p.id ? `<div class="row"><select data-a="dispR" data-x="${p.id}">${D.REG.slice(0, un + 1).map((R, i) => `<option value="${i}"${i === (UI.dispR[p.id] != null ? UI.dispR[p.id] : un) ? ' selected' : ''}>${R.n}</option>`).join('')}</select>${[1, 2, 4].map(h => UI.btn('disp', p.id + ':' + h, h + ' 時辰', 'ghost sm')).join('')}</div>` : ''}${Sys.petFree(p) ? `<div class="row">${S.pets.some(q => q.id === S.petOn) ? UI.btn('devourAsk', p.id, '餵給出戰靈獸吞噬', 'ghost sm') : ''}${UI.btn('releaseAsk', p.id, '放生', 'ghost sm')}</div>` : ''}`}</div>`; }).join('');
       const eggs = Inv.n('egg') ? `<div class="card"><b>靈獸卵 ×${Inv.n('egg')}</b>${UI.btn('hatch', '', '孵化', 'gold sm')}</div>` : '';
       const seen = Object.keys(D.BEAST).map(k => `<span class="chip">${S.seen[k] ? D.BEAST[k].n : '？？'}</span>`).join(' ');
       return `<h2>靈獸 ${UI.q('pet')}</h2><div class="grid">${cards || '<p class="mute">尚未收服靈獸。擊敗妖獸有機率掉落幼崽，精英與巨獸機率更高。</p>'}${eggs}</div><h2>妖獸圖鑑</h2><p>${seen}</p>`;
@@ -272,6 +273,11 @@ const UI = {
       case 'petFeed': { const [pid, c] = x.split(':'); Sys.petFeed(S.pets.find(p => p.id === +pid), c); break; }
       case 'petFeed10': { const [pid, c] = x.split(':'), p = S.pets.find(q => q.id === +pid), lv0 = p && p.lv, k = Sys.petFeedN(p, c, 10); if (k) UI.toast('餵了 ' + k + ' 顆' + D.IT[c].n + (p.lv > lv0 ? '，升至 ' + p.lv + ' 級' : '')); break; }
       case 'awaken': Sys.awaken(S.pets.find(p => p.id === n)); break;
+      case 'releaseAsk': { const p = S.pets.find(q => q.id === n); if (!Sys.petFree(p)) break; const m = Sys.releaseMats(p); UI.modal(`<h3>放生${D.BEAST[p.sp].n}？</h3><p>${D.BLOOD[p.bl]}・${p.lv} 級。放生後可取回：</p><div class="row">${Object.entries(m).map(([k, v]) => UI.ic(k, v)).join(' ')}</div><p class="bad">放生後這隻靈獸就離開了，無法找回。</p><div class="row">${UI.btn('release', n, '確定放生', 'gold')}</div>`); break; }
+      case 'release': UI.close(); Sys.release(S.pets.find(q => q.id === n)); Save.write(); break;
+      case 'devourAsk': { const f = S.pets.find(q => q.id === n), e = S.pets.find(q => q.id === S.petOn); if (!e || !Sys.petFree(f)) break; const ch = Sys.devourCh(e, f), v = Sys.devourVal(f), t = { ...e }; Sys.petXp(t, v);
+        UI.modal(`<h3>吞噬${D.BEAST[f.sp].n}？</h3><p>讓出戰的${D.BEAST[e.sp].n}（${e.lv} 級）吞噬${D.BEAST[f.sp].n}（${D.BLOOD[f.bl]}・${f.lv} 級）。</p><p>吞噬後 ${e.lv >= 60 ? '已達 60 級上限，修為不再增加' : e.lv + ' 級 → <b>' + t.lv + ' 級</b>'}</p><p>${ch ? '同種靈獸：<b>' + Math.round(ch * 100) + '%</b> 機率血脈提升為「' + D.BLOOD[e.bl + 1] + '」' : e.sp === f.sp ? '血脈已達頂階' : '不同種靈獸，不會提升血脈（吞同種才有機率）'}</p><p class="bad">被吞噬的靈獸就消失了。</p><div class="row">${UI.btn('devour', n, '確定吞噬', 'gold')}</div>`); break; }
+      case 'devour': UI.close(); Sys.devour(S.pets.find(q => q.id === n)); Save.write(); break;
       case 'disp': { const [pid, h] = x.split(':').map(Number); const sel = document.querySelector(`select[data-a=dispR][data-x="${pid}"]`); Sys.dispatch(S.pets.find(p => p.id === pid), h, sel ? +sel.value : 0); break; }
       case 'hatch': if (Inv.take({ egg: 1 })) { const k = U.pick(Object.keys(D.BEAST)); Sys.newPet(k, 0); log('靈獸卵破殼，得' + D.BEAST[k].n + '！', 'up'); } break;
       case 'task': Sys.taskDone(n); break;

@@ -40,7 +40,7 @@ const Bat = {
     const st = F.stats();
     const h = { x: 0, y: 0, hp: st.hp, max: st.hp, face: Math.PI / 2, mode: 'idle', a: 0, sh: 0, charge: 0, last: -9, cd: {}, heal: 0, tal: 0, guard: 0 };
     this.B = { kind: 'rt', r, d: 0, t: 0, st, h, foes: [], proj: [], fx: [], spawn: .5, kills: 0, elites: 0, bag: { ls: 0, exp: 0, items: {}, pets: [], r }, seq: 1, law: D.REG[r].law, thunder: 3, recalc: 5, pets: [], over: 0, giant: 0, q: [] };
-    const p = S.pets.find(x => x.id === S.petOn && !S.disp.find(d => d.pid === x.id)); if (p) this.B.pets.push({ p, x: -40, y: 20, face: 0, mode: 'walk', a: 0, cd: 0 });
+    const p = S.pets.find(x => x.id === S.petOn && !S.disp.find(d => d.pid === x.id)); if (p) { this.B.pets.push({ p, x: -40, y: 20, face: 0, mode: 'walk', a: 0, cd: 0 }); this.B.ptr = p.sp; this.B.ice = 8; }
     if (S.pupOn >= 0 && S.pups[S.pupOn]) this.B.pup = { id: S.pups[S.pupOn], x: 40, y: 20, face: 0, mode: 'walk', a: 0, cd: 0 };
     this.cam.look = 0; this.cam.px = this.cam.py = 0;
     if (S.lastReg !== r) { S.lastReg = r; log('踏入' + D.REG[r].n + '。' + D.REG[r].ld); } // 只在換秘境時記一次，敗退、首領戰後重回不再重複
@@ -70,6 +70,12 @@ const Bat = {
     this.txt(f.x + (U.r() - .5) * 20, f.y - f.r * 2.4, U.f(d), crit ? '#c8743a' : '#2b2f33', crit);
     if (f.hp <= 0) this.kill(B, f);
   },
+  petTrait(B, sp, t, pw, dealt) { // 靈獸天賦
+    if (sp === 'snake') { for (const k of [1, 2]) this.later(B, k, () => { if (!t.dead) { t.hp -= pw * .25; this.txt(t.x, t.y - t.r * 2.4, U.f(pw * .25), '#4f7a3c'); if (t.hp <= 0) this.kill(B, t); } }); }
+    else if (sp === 'spider') t.slow = 2;
+    else if (sp === 'toad') { for (const o of B.foes) if (o !== t && !o.dead && Math.hypot(o.x - t.x, o.y - t.y) < 70) this.hitFoe(B, o, pw * .5, { fire: 1 }); }
+    else if (sp === 'demon' && dealt > 0) { const h = B.h; h.hp = Math.min(h.max, h.hp + dealt * .2); }
+  },
   kill(B, f) {
     if (f.dead) return; f.dead = 1; f.hp = 0; f.dt = 0; B.kills++; B.combo = B.t - (B.lastK ?? -9) < 3 ? (B.combo || 0) + 1 : 1; B.lastK = B.t; if (B.combo > 0 && B.combo % 10 === 0) B.bn = { id: U.r(), txt: '連斬 ' + B.combo };
     if (f.elite) B.elites++;
@@ -82,6 +88,7 @@ const Bat = {
     // 掉落直接入包；B.bag 只做本趟統計
     const nb = { ls: 0, exp: 0, items: {}, pets: [], r: B.r };
     Sys.killLoot(B.r, B.d, f.elite || f.giant, f.kind === 'giant' ? U.pick(D.REG[B.r].beasts) : f.kind, nb);
+    if (B.ptr === 'golem') nb.ls = Math.round(nb.ls * 1.15);
     if (f.giant) { B.giant = 0; S.stat.giant++; const add = (k, n) => nb.items[k] = (nb.items[k] || 0) + n; add('c' + Math.min(9, B.r + 2), 3); add('blood', 5); add('egg', 1); nb.ls += Math.round(60 * 1.35 ** B.r); log('巨獸轟然倒地！', 'up'); }
     Sys.bankBag(nb, 1, '秘境'); { const T = B.bag; T.ls += nb.ls; T.exp += nb.exp; for (const k in nb.items) T.items[k] = (T.items[k] || 0) + nb.items[k]; T.pets.push(...nb.pets); }
     const n = f.giant ? 14 : f.elite ? 5 : 2;
@@ -92,7 +99,7 @@ const Bat = {
     const h = B.h; if (B.over) return;
     if (h.inv > 0) return; // 羅煙步：短暫無敵
     if (src && src.giant) d = Math.min(d, h.max * .3); // 單擊上限：巨獸亦不秒殺
-    d *= (1 - B.st.dr) * (S.formOn === 'f_guard' ? .85 : 1);
+    d *= (1 - B.st.dr) * (S.formOn === 'f_guard' ? .85 : 1) * (B.ptr === 'boar' ? .9 : 1);
     if (h.sh > 0) { const a = Math.min(h.sh, d); h.sh -= a; d -= a; if (a > 0) this.txt(h.x, h.y - 70, '護', '#c9a45a'); }
     if (d <= 0) return;
     h.hp -= d; h.last = B.t; h.mode = 'hurt'; h.a = 0; this.cam.shake = Math.min(1, this.cam.shake + d / h.max * 4); this.cam.red = Math.min(1, this.cam.red + d / h.max * 5);
@@ -189,10 +196,10 @@ const Bat = {
     for (const f of B.foes) {
       if (f.dead) { f.dt += dt; continue; }
       if (f.hp <= 0) { this.kill(B, f); continue; } // 保證：血量歸零必死
-      f.hurt -= dt; f.born += dt; f.a += dt * 2.5; f.acd -= dt * (B.law === 'frost' ? .9 : 1);
+      f.hurt -= dt; f.born += dt; if (f.slow > 0) f.slow -= dt; f.a += dt * 2.5; f.acd -= dt * (B.law === 'frost' ? .9 : 1);
       const dx = h.x - f.x, dy = h.y - f.y, d = Math.hypot(dx, dy), reach = f.r + 20;
       f.face = Math.atan2(dy, dx);
-      if (d > reach) { const sp = f.spd * (B.law === 'frost' ? .75 : 1); f.x += dx / d * sp * dt; f.y += dy / d * sp * dt; if (f.mode !== 'atk' || f.a > 1) f.mode = 'walk'; }
+      if (d > reach) { const sp = f.spd * (B.law === 'frost' ? .75 : 1) * (f.slow > 0 ? .6 : 1); f.x += dx / d * sp * dt; f.y += dy / d * sp * dt; if (f.mode !== 'atk' || f.a > 1) f.mode = 'walk'; }
       else if (f.acd <= 0) { f.acd = f.giant ? 2.6 : 1.4; f.mode = 'atk'; f.a = 0; const ff = f; this.later(B, f.giant ? .65 : .28, () => { if (!ff.dead && Math.hypot(h.x - ff.x, h.y - ff.y) < reach + 30) this.hurtHero(B, ff.atk * (.85 + U.r() * .3), ff); }); }
       else if (f.a > 1) f.mode = 'idle';
       // 相互推擠
@@ -208,8 +215,10 @@ const Bat = {
       const dx = tx - p.x, dy = ty - p.y, d = Math.hypot(dx, dy);
       if (d > 6) { p.x += dx / d * Math.min(d, 150 * dt); p.y += dy / d * Math.min(d, 150 * dt); if (p.a > 1) p.mode = 'walk'; } else if (p.a > 1) p.mode = 'idle';
       if (t) p.face = Math.atan2(t.y - p.y, t.x - p.x);
-      if (t && Math.hypot(t.x - p.x, t.y - p.y) < t.r + 26 && p.cd <= 0) { p.cd = 1.2; p.mode = 'atk'; p.a = 0; const pw = p.p ? Sys.petPow(p.p) : B.st.atk * D.PUP[p.id].pw; this.hitFoe(B, t, pw); }
+      if (t && Math.hypot(t.x - p.x, t.y - p.y) < t.r + 26 && p.cd <= 0) { const sp = p.p && p.p.sp; p.cd = sp === 'wolf' ? .8 : 1.2; p.mode = 'atk'; p.a = 0; const pw = p.p ? Sys.petPow(p.p) : B.st.atk * D.PUP[p.id].pw, hp0 = t.hp; this.hitFoe(B, t, pw);
+        if (sp) this.petTrait(B, sp, t, pw, Math.max(0, hp0 - Math.max(0, t.hp))); }
     });
+    if (B.ptr === 'bear' && (B.ice -= dt) <= 0) { B.ice = 8; h.sh = Math.min(h.max * .15, (h.sh || 0) + h.max * .05); this.txt(h.x, h.y - 80, '冰甲', '#6a8ca0'); }
     // 投射物
     for (const p of B.proj) {
       if (p.k === 'crow') { p.x += Math.cos(p.ang) * p.spd * dt; p.y += Math.sin(p.ang) * p.spd * dt; p.life -= dt; for (const f of B.foes) if (!f.dead && !p.hit[f.id] && Math.hypot(f.x - p.x, f.y - p.y) < f.r + 14) { p.hit[f.id] = 1; this.hitFoe(B, f, p.dmg, { fire: 1 }); } continue; }
