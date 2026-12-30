@@ -20,11 +20,24 @@ const ASSETS = {
   reg5: 'img/reg5.webp', reg6: 'img/reg6.webp', reg7: 'img/reg7.webp', reg8: 'img/reg8.webp',
 };
 window.ASSETS = ASSETS;
+/* 彩繪圖示：img/i/<編號>.webp；有登記的用彩繪，其餘沿用程序繪製 */
+Art.ICO = new Set('h1 h2 h3 h4 h5 h6 h7 h8 h9'.split(' '));
+Art.ico = id => Art.ICO.has(id) ? 'img/i/' + id + '.webp' : '';
+{ const i0 = Art.icon; Art.icon = function (id) { return Art.ico(id) || i0.call(Art, id); }; }
 Art.pics = {};
 Art.pic = k => { const u = ASSETS[k]; if (!u) return null; let p = Art.pics[k]; if (!p) { p = Art.pics[k] = new Image(); p.src = u; } return p.complete && p.naturalWidth ? p : null; };
 {
   const g0 = Art.ground; Art.ground = function (ri) { return Art.pic('reg' + (D.REG[ri] ? D.REG[ri].tex : ri)) || g0.call(Art, ri); };
   const cover = (g, im, W, H) => { const k = Math.max(W / im.width, H / im.height), w = im.width * k, h = im.height * k; g.drawImage(im, (W - w) / 2, (H - h) / 2, w, h); };
+  /* 遠景：彩霞山、血色禁地、慕蘭草原用彩繪長卷（左右鏡像相接，環視時不見接縫） */
+  const m0 = Art.mountains; Art.mountains = function (g, W, H, R, off = 0, hz = H * .5) {
+    const im = R.tex < 3 && Art.pic('sky' + R.tex); if (!im) return m0.call(Art, g, W, H, R, off, hz);
+    const h = hz * 1.12, w = Math.max(W * .6, h * im.width / im.height); let i = Math.floor(off / w);
+    g.fillStyle = R.sky[1]; g.fillRect(0, 0, W, hz + 2);
+    g.save(); g.beginPath(); g.rect(0, 0, W, hz + 2); g.clip();
+    for (let x = i * w - off; x < W; x += w, i++) { g.save(); if (i & 1) { g.translate(x + w, 0); g.scale(-1, 1); } else g.translate(x, 0); g.drawImage(im, 0, 0, w + 1, h); g.restore(); }
+    g.restore();
+  };
   /* 戰鬥主角：彩繪立繪＋程序動作（位移、傾斜、呼吸、揮斬弧光） */
   const h0 = Art.hero;
   Art.hero = function (g, x, y, s, dir, st = {}) {

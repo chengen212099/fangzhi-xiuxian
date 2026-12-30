@@ -554,12 +554,15 @@ const Bat = {
     }
     // 雙手與劍（第一人稱）
     const sway = Math.sin(t * 2) * 4 + (h.mode === 'walk' ? Math.sin(t * 9) * 6 : 0), atk = h.mode === 'atk' ? Math.sin(Math.min(1, h.a) * Math.PI) : 0;
+    const hands = Art.pic('fp_hands');
+    if (hands) { const w = Math.min(W * .8, H * 1.1), hh = w * hands.height / hands.width; g.drawImage(hands, W / 2 - w / 2, H - hh * .96 + Math.abs(sway) - atk * H * .05, w, hh); }
+    else {
     g.save(); g.translate(W * .82 - atk * W * .08, H * 1.02 + sway - atk * 40); g.rotate(-.5 - atk * .4);
     g.fillStyle = '#4f6266'; g.beginPath(); g.ellipse(0, 40, W * .08, H * .16, .2, 0, 7); g.fill();
     g.fillStyle = '#e8d6bc'; g.beginPath(); g.ellipse(0, -H * .08, W * .03, H * .04, 0, 0, 7); g.fill();
     const bl = g.createLinearGradient(-6, 0, 6, 0); bl.addColorStop(0, '#fffdf4'); bl.addColorStop(1, '#8a979b'); g.fillStyle = bl; g.beginPath(); g.moveTo(-5, -H * .1); g.lineTo(0, -H * .5); g.lineTo(5, -H * .1); g.fill();
     g.fillStyle = '#c9a45a'; g.fillRect(-14, -H * .11, 28, 6); g.restore();
-    g.fillStyle = '#4f6266'; g.beginPath(); g.ellipse(W * .12, H * 1.05 - sway, W * .1, H * .15, -.3, 0, 7); g.fill();
+    g.fillStyle = '#4f6266'; g.beginPath(); g.ellipse(W * .12, H * 1.05 - sway, W * .1, H * .15, -.3, 0, 7); g.fill(); }
     // 護盾包住視野
     if (h.sh > 0 || h.charge > 0) { const a = h.charge > 0 ? 1 - h.charge / .6 : Math.min(1, h.sh / (h.max * .2) + .3); const gr = g.createRadialGradient(W / 2, H / 2, Math.min(W, H) * .3, W / 2, H / 2, Math.max(W, H) * .72); gr.addColorStop(0, 'rgba(240,210,120,0)'); gr.addColorStop(.8, `rgba(240,210,120,${.18 * a})`); gr.addColorStop(1, `rgba(255,236,170,${.5 * a})`); g.fillStyle = gr; g.fillRect(0, 0, W, H);
       g.strokeStyle = `rgba(255,236,170,${.35 * a})`; g.lineWidth = 2; for (let i = 0; i < 8; i++) { g.beginPath(); g.arc(W / 2, H / 2, Math.max(W, H) * .62, i * .8 + t * .4, i * .8 + .35 + t * .4); g.stroke(); } }

@@ -7,6 +7,8 @@ const UI = {
   kanji: { cult: '修', dao: '法', realm: '境', cave: '府', craft: '藝', pet: '獸', sect: '宗', mkt: '市', bag: '囊', story: '傳', road: '途' },
   tab: 'cult', sub: { craft: '丹', dao: '神通' }, down: false, sel: {},
   tabs: [['cult', '修煉'], ['dao', '功法'], ['realm', '秘境'], ['cave', '洞府'], ['craft', '百藝'], ['pet', '靈獸'], ['sect', '宗門'], ['mkt', '坊市'], ['bag', '行囊'], ['road', '道途']],
+  img: (id, s = 40) => Art.ico(id) ? `<img alt="" src="${Art.ico(id)}" style="width:${s}px;height:${s}px;vertical-align:middle;margin-right:8px">` : '',
+  skBg: id => Art.ico('sk_' + id) ? ` pic" style="background-image:url(${Art.ico('sk_' + id)})` : '',
   ic: (id, n) => `<span class="it"><img alt="" src="${Art.icon(id)}">${U.esc(Inv.name(id))}${n != null ? '×' + n : ''}</span>`,
   need(m) { return Object.entries(m).map(([k, v]) => `<span class="it src ${Inv.n(k) >= v ? '' : 'bad'}" data-a="where" data-x="${k}" role="button" tabindex="0"><img alt="" src="${Art.icon(k)}">${U.esc(Inv.name(k))} ${Inv.n(k)}/${v}</span>`).join(' '); },
   q: k => `<button class="q" data-a="help" data-x="${k}" aria-label="說明">?</button>`,
@@ -82,12 +84,12 @@ const UI = {
     },
     dao() {
       const T = D.TECH.map(t => { const L = S.tech[t.id] || 0, ok = S.st >= t.req, c = Sys.techCost(t.id, L);
-        return `<div class="card"><div class="hd"><b>${t.n}</b><span class="chip">${L}/${t.max} 重</span></div><span class="mute">${t.d} 每重修煉 +${U.pct(t.per)}</span>
+        return `<div class="card"><div class="hd"><b>${UI.img('tech')}${t.n}</b><span class="chip">${L}/${t.max} 重</span></div><span class="mute">${t.d} 每重修煉 +${U.pct(t.per)}</span>
         ${ok ? `<div class="row">${S.main === t.id ? '<span class="chip">主修</span>' : UI.btn('main', t.id, '改為主修', 'ghost sm')}${L < t.max ? UI.btn('tech', t.id, '參悟（' + U.f(c) + ' 悟道點）', 'sm', S.ins < c) : ''}</div>` : `<span class="mute">需 ${D.ST[t.req].n}</span>`}</div>`; }).join('');
       const bc = Sys.bodyCost(S.body), bls = Math.round(50 * 2.5 ** S.body), bmax = Math.min(12, F.mi() + 2);
-      const soul = D.SOUL.map(s => `<div class="card"><div class="hd"><b>${s.n}</b>${S.soul.id === s.id ? `<span class="chip">第 ${S.soul.lv} 重</span>` : ''}</div><span class="mute">${s.d}</span>${S.soul.id === s.id ? `<div class="prog"><i style="width:${U.cl(S.soul.x / Sys.soulReq(S.soul.lv) * 100, 0, 100)}%"></i></div>` : UI.btn('soul', s.id, S.soul.id ? '散功改修' : '觀想此圖', 'ghost sm', S.st < 2)}</div>`).join('');
+      const soul = D.SOUL.map(s => `<div class="card"><div class="hd"><b>${UI.img('so_' + s.id, 48)}${s.n}</b>${S.soul.id === s.id ? `<span class="chip">第 ${S.soul.lv} 重</span>` : ''}</div><span class="mute">${s.d}</span>${S.soul.id === s.id ? `<div class="prog"><i style="width:${U.cl(S.soul.x / Sys.soulReq(S.soul.lv) * 100, 0, 100)}%"></i></div>` : UI.btn('soul', s.id, S.soul.id ? '散功改修' : '觀想此圖', 'ghost sm', S.st < 2)}</div>`).join('');
       const sk = D.SK.map(k => { const L = S.sk[k.id] || 0, c = Sys.skCost(k.id), ok = S.st >= k.req;
-        return `<div class="card"><div class="hd"><b>${k.n}</b><span class="chip">${L} 重</span></div><span class="mute">${k.d}</span>${ok ? (L < 10 ? `<div class="row">${UI.need(c.c)} <span class="it ${S.ls >= c.ls ? '' : 'bad'}">靈石 ${U.f(c.ls)}</span></div>${UI.btn('sk', k.id, L ? '精進' : '習得', 'sm')}` : '') : `<span class="mute">需 ${D.ST[k.req].n}</span>`}</div>`; }).join('');
+        return `<div class="card"><div class="hd"><b>${UI.img('sk_' + k.id, 48)}${k.n}</b><span class="chip">${L} 重</span></div><span class="mute">${k.d}</span>${ok ? (L < 10 ? `<div class="row">${UI.need(c.c)} <span class="it ${S.ls >= c.ls ? '' : 'bad'}">靈石 ${U.f(c.ls)}</span></div>${UI.btn('sk', k.id, L ? '精進' : '習得', 'sm')}` : '') : `<span class="mute">需 ${D.ST[k.req].n}</span>`}</div>`; }).join('');
       const subs = ['神通', '功法', '法體', '神魂'], cur = subs.includes(UI.sub.dao) ? UI.sub.dao : '神通';
       const bar = `<div class="row" style="position:sticky;top:0;z-index:3;background:var(--bg);padding:6px 0;margin-bottom:4px">${subs.map(x => `<button class="sm ${x === cur ? 'gold' : 'ghost'}${x === '神通' && UI.skNew() ? ' dot' : ''}" data-a="dsub" data-x="${x}">${x === '法體' ? '淬體' : x}</button>`).join('')}</div>`;
       const part = {
@@ -248,13 +250,13 @@ const UI = {
       $('foeHud')._set = '';
       $('ovR')._set = '';
       const heal = Inv.n('p_heal') + Inv.n('p_heal2');
-      ob._set = `<button class="pill" disabled title="氣血低於設定時自動服用">回春丹 ×${heal}</button>` + D.SK.filter(k => k.id !== 'sword' && (S.sk[k.id] || 0) > 0 && S.st >= k.req && (k.id !== 'art' || S.eq >= 0)).map(k => { const p = U.cl((h.cd[k.id] || 0) / k.cd * 100, 0, 100); return `<button class="sk" data-a="cast" data-x="${k.id}" aria-label="${k.n}"><span class="cd" style="--p:${p}%"></span><span>${k.n.length > 3 ? k.n.slice(0, 2) + '<br>' + k.n.slice(2) : k.n}</span></button>`; }).join('');
+      ob._set = `<button class="pill" disabled title="氣血低於設定時自動服用">回春丹 ×${heal}</button>` + D.SK.filter(k => k.id !== 'sword' && (S.sk[k.id] || 0) > 0 && S.st >= k.req && (k.id !== 'art' || S.eq >= 0)).map(k => { const p = U.cl((h.cd[k.id] || 0) / k.cd * 100, 0, 100); return `<button class="sk${UI.skBg(k.id)}" data-a="cast" data-x="${k.id}" aria-label="${k.n}"><span class="cd" style="--p:${p}%"></span><span>${k.n.length > 3 ? k.n.slice(0, 2) + '<br>' + k.n.slice(2) : k.n}</span></button>`; }).join('');
     } else if (B.kind === 'tb') {
       const h = B.h, f = B.f;
       $('hud')._set = `<div class="chipr"><span class="chip lt">${U.esc(S.name)}・${D.ST[S.st].n}</span><span class="chip">第 ${B.turn} 回合</span></div>` + UI.hb('氣血', h.hp, h.max, 'hp', h.sh);
       $('foeHud')._set = `<div style="text-align:right;margin-bottom:3px">${U.esc(B.o.name)}</div><div class="prog hp"><i style="width:${U.cl(f.hp / f.max * 100, 0, 100)}%;background:linear-gradient(90deg,#5a3a8a,#8a5ab8)"></i></div><div style="text-align:right;font-size:12px">${U.f(f.hp)}/${U.f(f.max)}</div>`;
       $('ovR')._set = '';
-      ob._set = Bat.tbActs().map(a => `<button class="sk" data-a="tb" data-x="${a.id}" ${a.cd > 0 || B.busy || B.auto ? 'disabled' : ''}><span class="cd" style="--p:0%"></span><span>${a.n.length > 3 ? a.n.slice(0, 2) + '<br>' + a.n.slice(2) : a.n}${a.cd > 0 && a.cd < 90 ? '<br>' + a.cd : ''}</span></button>`).join('') + `<button class="pill ${B.auto ? 'on' : 'gold'}" data-a="tbauto">${B.auto ? '■ 自動中' : '▶ 自動'}</button>`;
+      ob._set = Bat.tbActs().map(a => `<button class="sk${UI.skBg(a.id)}" data-a="tb" data-x="${a.id}" ${a.cd > 0 || B.busy || B.auto ? 'disabled' : ''}><span class="cd" style="--p:0%"></span><span>${a.n.length > 3 ? a.n.slice(0, 2) + '<br>' + a.n.slice(2) : a.n}${a.cd > 0 && a.cd < 90 ? '<br>' + a.cd : ''}</span></button>`).join('') + `<button class="pill ${B.auto ? 'on' : 'gold'}" data-a="tbauto">${B.auto ? '■ 自動中' : '▶ 自動'}</button>`;
       $('tblog')._set = B.lines.slice(0, 3).map(l => `<div>${U.esc(l)}</div>`).join('');
     } else { ob._set = ''; $('hud')._set = ''; $('foeHud')._set = ''; $('ovR')._set = ''; }
   },
