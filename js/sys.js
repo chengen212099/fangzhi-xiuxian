@@ -60,16 +60,21 @@ const Sys = {
     log('服下延年益壽丹，壽元 +' + add + ' 載（此境界第 ' + (c + 1) + ' 枚，效力遞減）。', 'up');
   },
   /* ---------- 丹藥 ---------- */
+  qiId: () => D.QI[F.mi()],
+  qiRoom: () => Math.max(0, Math.floor((D.TOX.max - S.tox) / D.TOX.pill + 1e-6)),
+  eatQi(id, n, quiet) { // 修煉丹：回傳實際服用枚數
+    const gap = F.mi() - D.QI.indexOf(id); if (gap < 0) { toast('藥力過猛，需' + D.MAJ[D.QI.indexOf(id)].n + '期方可服用'); return 0; }
+    const req = F.req(S.st), v = req * D.TOX.pct[D.QI.indexOf(id)] * .3 ** gap; let k = 0, got = 0;
+    while (k < n && S.exp < req && S.tox + D.TOX.pill <= D.TOX.max + 1e-6 && Inv.take({ [id]: 1 })) { const g = Math.min(v, req - S.exp); S.exp += g; got += g; S.tox += D.TOX.pill; k++; }
+    if (k) { led('exp:丹藥', got); if (!quiet) log('服下' + D.IT[id].n + ' ×' + k + '，修為 +' + U.f(got) + '，丹毒 ' + Math.round(S.tox) + '/' + D.TOX.max + '。'); }
+    else if (!quiet) toast(S.exp >= req ? '修為已圓滿，先衝擊瓶頸' : Inv.n(id) ? '丹毒已滿，等它消退或服化毒丹' : '沒有' + D.IT[id].n);
+    return k;
+  },
+  detox(n) { let k = 0; while (k < n && S.tox > 0 && Inv.take({ p_detox: 1 })) { S.tox = Math.max(0, S.tox - D.TOX.detox); k++; } if (k) log('服下化毒丹 ×' + k + '，丹毒降至 ' + Math.round(S.tox) + '。'); else toast(S.tox > 0 ? '沒有化毒丹' : '體內沒有丹毒'); return k; },
   eat(id) {
-    if (id === 'p_qi' || id === 'p_qi2') {
-      if (!Inv.take({ [id]: 1 })) return;
-      const base = id === 'p_qi' ? .03 : .06, eff = Math.max(.05, 1 - S.tox / 100);
-      // 低階丹對高境界效力衰減
-      const g = D.IT[id].g, gap = Math.max(0, F.mi() - g);
-      const v = F.req(S.st) * base * eff / (1 + gap * gap);
-      S.exp = Math.min(F.req(S.st), S.exp + v); S.tox += id === 'p_qi' ? 12 : 20; led('exp:丹藥', v);
-      log('服下' + D.IT[id].n + '，修為 +' + U.f(v) + (eff < 1 ? '（丹毒積累，藥效 ' + U.pct(eff) + '）' : ''));
-    } else if (id === 'p_calm') { if (Inv.take({ p_calm: 1 })) { S.demon = Math.max(0, S.demon - 30); log('清心丹入腹，心魔消退。'); } }
+    if (D.QI.includes(id)) Sys.eatQi(id, 1);
+    else if (id === 'p_detox') Sys.detox(1);
+    else if (id === 'p_calm') { if (Inv.take({ p_calm: 1 })) { S.demon = Math.max(0, S.demon - 30); log('清心丹入腹，心魔消退。'); } }
     else if (id === 'p_life') Sys.lifePill();
     else if (id === 'p_wash') Sys.washStart();
   },
@@ -150,6 +155,12 @@ const Sys = {
     Inv.take(c.c); spendLs(c.ls, '靈脈'); S.cave.vein++; log('引得 ' + D.PIN[S.cave.vein - 1] + '靈脈入府。', 'up');
   },
   placeGather() { if (S.cave.gather >= 3 || !Inv.take({ f_gather: 1 })) return; S.cave.gather++; log('佈下聚靈陣（第 ' + S.cave.gather + ' 座）。'); },
+  /* ---------- 陣法祭煉 ---------- */
+  formSpare: id => Math.max(0, Inv.n(id) - (id === 'f_gather' ? 0 : 1)), // 戰鬥陣法要留一副使用
+  formUp(id) {
+    const lv = S.formLv[id] || 1; if (lv >= 9) return; if (lv >= S.arts['陣'].lv) return toast('陣階不能超過陣法造詣');
+    if (Sys.formSpare(id) < lv) return toast('多餘的陣盤不足'); Inv.take({ [id]: lv }); S.formLv[id] = lv + 1; log(D.FORM[id].n + '祭煉至' + D.PIN[lv] + '。', 'up');
+  },
   /* ---------- 藥園 ---------- */
   growT(g) { return 600 * 1.7 ** (g - 1) / (1 + S.cave.vein * .1) / (1 + (S.arts['植'].lv - 1) * .05); },
   plant(i, sid) {
@@ -199,7 +210,7 @@ const Sys = {
       if (U.r() < Sys.craftRate(r)) {
         ok++; let n = 1; const lv = S.arts[r.a].lv;
         if (r.a === '丹' && lv > r.g && U.r() < .15 * (lv - r.g)) n = 2;
-        made += n;
+        n *= r.y || 1; made += n;
         if (D.ART[r.o]) S.gear.push({ id: r.o, sp: 0, sx: 0 });
         else if (D.PUP[r.o]) S.pups.push(r.o);
         else Inv.add(r.o, n, '煉製');
@@ -221,6 +232,17 @@ const Sys = {
   },
   devourVal(p) { let v = p.x; for (let i = 1; i < p.lv; i++) v += 30 * 1.25 ** i; return Math.round(v * .8 + 40); },
   devourCh(e, f) { return e.sp !== f.sp || e.bl >= 4 ? 0 : f.bl >= e.bl ? .35 : .15; },
+  /* 每種留最強一隻（出戰、派遣中的也保留），回傳其餘可處理的靈獸 */
+  petExtra(sp) {
+    const best = {}; for (const p of S.pets) { const b = best[p.sp]; if (!b || p.bl > b.bl || (p.bl === b.bl && p.lv > b.lv)) best[p.sp] = p; }
+    return S.pets.filter(p => (!sp || p.sp === sp) && best[p.sp] !== p && Sys.petFree(p));
+  },
+  releaseAll(sp) { const L = Sys.petExtra(sp), m = {}; for (const p of L) { const a = Sys.releaseMats(p); for (const k in a) { m[k] = (m[k] || 0) + a[k]; Inv.add(k, a[k], '放生'); } Sys.artXp('獸', 10 * (p.bl + 1)); S.pets.splice(S.pets.indexOf(p), 1); } if (L.length) log('放生 ' + L.length + ' 隻靈獸，得' + Object.keys(m).map(k => Inv.name(k) + '×' + m[k]).join('、') + '。'); },
+  devourAll(sp) {
+    const L = Sys.petExtra(sp), e = S.pets.find(x => x.id === S.petOn); if (!e || !L.length) return; const lv0 = e.lv, b0 = e.bl;
+    for (const f of L) { const ch = Sys.devourCh(e, f); S.pets.splice(S.pets.indexOf(f), 1); Sys.petXp(e, Sys.devourVal(f)); Sys.artXp('獸', 15 * (f.bl + 1)); if (ch && U.r() < ch) e.bl++; }
+    log(D.BEAST[e.sp].n + '吞噬了 ' + L.length + ' 隻靈獸，等級 ' + lv0 + ' → ' + e.lv + (e.bl > b0 ? '，血脈覺醒為「' + D.BLOOD[e.bl] + '」' : '') + '。', 'up');
+  },
   devour(f) {
     const e = S.pets.find(x => x.id === S.petOn); if (!e || !Sys.petFree(f)) return;
     const lv0 = e.lv, ch = Sys.devourCh(e, f); S.pets.splice(S.pets.indexOf(f), 1); Sys.petXp(e, Sys.devourVal(f)); Sys.artXp('獸', 15 * (f.bl + 1));
@@ -241,7 +263,12 @@ const Sys = {
     if (p.id === S.petOn || S.disp.find(d => d.pid === p.id)) return;
     if (r > Sys.unlockedReg()) return;
     if (S.disp.length >= Sys.dispMax()) return toast('同時派遣上限 ' + Sys.dispMax() + ' 隻（御獸造詣提升）');
-    S.disp.push({ pid: p.id, end: G.now() + hrs * 3600e3, h: hrs, r }); log(D.BEAST[p.sp].n + '前往' + D.REG[r].n + '尋寶，' + hrs + ' 時辰後歸來。');
+    S.disp.push({ pid: p.id, end: G.now() + hrs * 3600e3, h: hrs, r }); log(D.BEAST[p.sp].n + '前往' + D.REG[r].n + '尋寶，' + hrs + ' 小時後歸來。');
+  },
+  /* 派遣收穫（預覽與結算共用）：it 為 [最少, 最多] */
+  dispGain(p, h, r) {
+    const k = h * (1 + p.bl * .3) * (1 + p.lv * .02) * (p.sp === 'bird' ? 1.5 : 1), t = Math.min(9, r + 1), R = (a, b) => [Math.floor(a * k), Math.ceil(b * k)];
+    return { ls: Math.round(200 * 1.3 ** r * k), it: { ['h' + t]: R(3, 6), ['c' + t]: R(1.5, 3), ['s' + t]: R(0, .5), bone: R(2, 4), blood: R(1, 2) }, egg: Math.min(.5, .015 * k) };
   },
   dispMax: () => 1 + Math.floor(S.arts['獸'].lv / 3),
   dispTick() {
@@ -249,10 +276,9 @@ const Sys = {
     for (const d of S.disp.slice()) {
       if (now < d.end) continue; S.disp.splice(S.disp.indexOf(d), 1);
       const p = S.pets.find(x => x.id === d.pid); if (!p) continue;
-      const k = d.h * (1 + p.bl * .3) * (1 + p.lv * .02) * (p.sp === 'bird' ? 1.5 : 1);
-      const ls = Math.round(5 * 1.35 ** d.r * k); gainLs(ls, '派遣');
-      const items = {}; const roll = (id, n) => { if (n > 0) { Inv.add(id, n, '派遣'); items[id] = n; } };
-      roll('h' + (d.r + 1), Math.floor(k * .8 * U.r() + .3)); roll('c' + (d.r + 1), Math.floor(k * .4 * U.r())); roll('bone', Math.floor(k * U.r()));
+      const w = Sys.dispGain(p, d.h, d.r), items = {}, ls = w.ls; gainLs(ls, '派遣');
+      for (const id in w.it) { const n = U.ri(w.it[id][0], w.it[id][1]); if (n > 0) { Inv.add(id, n, '派遣'); items[id] = n; } }
+      if (U.r() < w.egg) { Inv.add('egg', 1, '派遣'); items.egg = 1; }
       Sys.artXp('獸', 8 * d.h);
       log(D.BEAST[p.sp].n + '尋寶歸來：靈石 ' + ls + Object.keys(items).map(i => '、' + Inv.name(i) + '×' + items[i]).join(''));
     }
@@ -266,21 +292,25 @@ const Sys = {
     const d = { n, tal: +(0.6 + U.r() * .9).toFixed(2), lv: 0, x: 0, job: 'herb', acc: 0, inh: 0 };
     S.dis.push(d); log('收' + n + '為徒，資質 ' + d.tal + '。', 'up');
   },
+  disRate: d => (D.JOB[d.job] || D.JOB.herb).u * (1 + d.lv * .15) * d.tal, // 每小時件數
+  disYield(d) { const r = Sys.unlockedReg(), g = Math.min(9, Math.max(1 + Math.floor(d.lv / 5), r)); return d.job === 'task' ? { con: 1 + Math.floor(r / 2) } : { id: d.job === 'ore' ? 'o' + Math.min(5, Math.ceil(g / 2)) : (d.job === 'hunt' ? 'c' : 'h') + g }; },
   disTick(d, dt) {
     const cult = d.job === 'cult' ? 3 : 1; d.x += dt * .02 * d.tal * cult;
     while (d.lv < 45 && d.x >= 60 * 1.32 ** d.lv) { d.x -= 60 * 1.32 ** d.lv; d.lv++; if (d.lv % 9 === 0) { S.inherit += .03; d.inh++; log('弟子' + d.n + '修至 ' + D.ST[Math.min(d.lv, D.MAXST)].n + '，傳承感悟反哺：悟道速度 +3%。', 'up'); } }
     if (d.job === 'cult') return;
-    d.acc += dt / 3600 * (1 + d.lv * .15) * d.tal;
-    while (d.acc >= 1) { d.acc--; const g = Math.min(9, 1 + Math.floor(d.lv / 5)); if (d.job === 'herb') Inv.add('h' + g, 1, '弟子'); else Inv.add('o' + Math.min(5, Math.ceil(g / 2)), 1, '弟子'); }
+    d.acc += dt / 3600 * Sys.disRate(d);
+while (d.acc >= 1) { d.acc--; const y = Sys.disYield(d); d.got = (d.got || 0) + 1; if (y.con) { S.sect.con += y.con; led('con+:弟子', y.con); } else Inv.add(y.id, 1, '弟子'); }
   },
   /* ---------- 宗門 ---------- */
   unlockedReg() { let r = 0; D.REG.forEach((R, i) => { if (S.st >= R.st - 2) r = i; }); return r; },
+  /* 懸賞與任務以目前掛機的秘境為準 */
+  huntReg() { const u = Sys.unlockedReg(); return S.hunt ? Math.min(u, S.hunt.r) : u; },
   genTasks() {
-    const r = Sys.unlockedReg(), t = [];
+    const r = Sys.unlockedReg(), t = [], hr = Sys.huntReg();
     const kinds = ['kill', 'give', 'craft'];
     for (let i = 0; i < 3; i++) {
       const k = kinds[i], rr = U.ri(Math.max(0, r - 1), r);
-      if (k === 'kill') t.push({ k, r: rr, n: 30 + rr * 5, got: 0, con: 24 + rr * 16 });
+      if (k === 'kill') t.push({ k, r: hr, n: 30 + hr * 5, got: 0, con: 24 + hr * 16 });
       if (k === 'give') { const id = U.pick(['h' + (rr + 1), 'c' + (rr + 1), 'bone']); t.push({ k, id, n: id === 'bone' ? 10 : 4, con: 20 + rr * 16 }); }
       if (k === 'craft') t.push({ k, n: 5, got: 0, base: S.stat.craft, con: 20 + rr * 12 });
     }
@@ -299,8 +329,26 @@ const Sys = {
     if (Sys.conTotal() < n.c || S.st < n.st) return toast('累計貢獻或境界不足');
     S.sect.rank++; log('晉升' + D.SECT + n.n + '。', 'up');
   },
-  sectShop: [{ id: 'bp1', c: 120 }, { id: 'p_calm', c: 25 }, { id: 's3', c: 30 }, { id: 'jade', c: 15 }, { id: 'bp2', c: 600, r: 2 }, { id: 's5', c: 160, r: 2 }, { id: 'bp3', c: 2600, r: 3 }, { id: 'p_life', c: 1500, r: 3 }, { id: 'bp4', c: 9000, r: 4 }, { id: 'p_wash', c: 6000, r: 4 }, { id: 'bp5', c: 30000, r: 5 }],
-  sectBuy(i) { const it = Sys.sectShop[i]; if (S.sect.rank < (it.r || 1)) return toast('職位不足'); if (S.sect.con < it.c) return toast('貢獻不足'); S.sect.con -= it.c; S.sect.spent = (S.sect.spent || 0) + it.c; led('con-:兌換', it.c); Inv.add(it.id, 1, '宗門兌換'); log('以貢獻兌換 ' + Inv.name(it.id)); },
+  /* perm 永久加成（價格遞增）；day 每日限購；k 為特殊效果 */
+  sectShop: [
+    { k: 'lib', perm: 1, n: '藏經閣參研', d: '修煉加成永久 +2%' }, { k: 'drill', perm: 1, n: '演武堂磨礪', d: '攻擊與氣血永久 +2%' },
+    { id: 'p_detox', c: 20, day: 10 }, { k: 'ins', c: 60, day: 3, n: '悟道玉簡' }, { k: 'clear', c: 100, day: 1, n: '清瘴令', d: '今日各秘境的掉落遞減歸零，掉落恢復全滿' }, { k: 'dew', c: 150, day: 1, n: '天地靈液', d: '掌天瓶綠液 +1 滴' },
+    { id: 'egg', c: 200, day: 1 }, { id: 'p_life', c: 1500, r: 3 }, { id: 'p_wash', c: 6000, r: 4 },
+    { id: 'bp1', c: 120 }, { id: 'bp2', c: 600, r: 2 }, { id: 'bp3', c: 2600, r: 3 }, { id: 'bp4', c: 9000, r: 4 }, { id: 'bp5', c: 30000, r: 5 }],
+  PERM_MAX: 15,
+  sectCost: it => it.perm ? Math.round(100 * 1.5 ** S.sect.perm[it.k]) : it.c,
+  sectKey: it => it.id || it.k,
+  sectLeft(it) { if (it.perm) return Sys.PERM_MAX - S.sect.perm[it.k]; if (!it.day) return Infinity; const b = S.sect.buy; return b.day === U.day(G.now()) ? it.day - (b.n[Sys.sectKey(it)] || 0) : it.day; },
+  insGain: () => Math.round(360 * (1 + (S.soul.id === 'ming' ? S.soul.lv : 0) * .08 + S.inherit)),
+  sectBuy(i) {
+    const it = Sys.sectShop[i], c = Sys.sectCost(it), d = U.day(G.now()), n = it.n || Inv.name(it.id);
+    if (S.sect.rank < (it.r || 0)) return toast('職位不足'); if (Sys.sectLeft(it) <= 0) return toast(it.perm ? '已達上限' : '今日已兌換完'); if (S.sect.con < c) return toast('貢獻不足');
+    if (it.k === 'dew' && (!S.fr || S.fr.drops >= 3)) return toast('掌天瓶已滿，先用掉一滴');
+    S.sect.con -= c; S.sect.spent = (S.sect.spent || 0) + c; led('con-:兌換', c);
+    if (S.sect.buy.day !== d) S.sect.buy = { day: d, n: {} }; if (it.day) S.sect.buy.n[Sys.sectKey(it)] = (S.sect.buy.n[Sys.sectKey(it)] || 0) + 1;
+    if (it.perm) S.sect.perm[it.k]++; else if (it.k === 'ins') S.ins += Sys.insGain(); else if (it.k === 'clear') S.farm.n = S.farm.n.map(() => 0); else if (it.k === 'dew') S.fr.drops++; else Inv.add(it.id, 1, '宗門兌換');
+    log('以 ' + c + ' 貢獻兌換' + n + '。', 'up');
+  },
   /* ---------- 坊市 ---------- */
   mktBase: ['s1', 's2', 's3', 's4', 'h1', 'h2', 'paper', 'wood', 'jade', 'o1', 'o2', 'bone', 'p_heal', 'p_qi', 't_fire'],
   /* 材料取得途徑：依掉落表、藥園、坊市、配方自動整理，回傳 [來源, 說明, 是否已開放] */
@@ -322,7 +370,9 @@ const Sys = {
     if (Sys.mktBase.includes(id)) out.push(['坊市', '直接購買', true]);
     else { const need = /^c\d$/.test(id) && tier <= 7 ? Math.max(0, tier - 2) : ['o3', 'h3', 'h4'].includes(id) ? 2 : ['o4', 'h5', 'h6'].includes(id) ? 4 : -1;
       if (need >= 0) out.push(['坊市', '宗門職位達「' + D.RANK[need].n + '」後可購買', S.sect.rank >= need]); }
-    if (['p_wash', 'p_life', 'egg', 't_thunder', 'p_qi2'].includes(id) || /^bp/.test(id)) out.push(['坊市・拍賣', '每日拍賣有機會出現', true]);
+    if (id === 'p_detox') out.push(['宗門・藏經閣', '每日可兌換 10 枚', true], ['秘境・獵妖榜', '每張懸賞 1 枚', S.st >= 13], ['秘境・今日功課', '每件 1 枚', true]);
+    if (id === 'egg') out.push(['宗門・藏經閣', '每日可兌換 1 枚', true], ['靈獸派遣', '有機率帶回', true]);
+    if (['p_wash', 'p_life', 'egg', 't_thunder'].includes(id) || D.QI[F.mi()] === id || /^bp/.test(id)) out.push(['坊市・拍賣', '每日拍賣有機會出現', true]);
     D.RC.forEach(r => { if (r.o === id) out.push(['百藝・' + D.ARTN[r.a], '自行' + (r.a === '丹' ? '煉製' : '製作') + '（需' + D.PIN[r.g - 1] + '造詣）', r.g <= S.arts[r.a].lv + 1]); });
     return out;
   },
@@ -339,8 +389,8 @@ const Sys = {
   buy(id, n = 1) { for (let k = 0; k < n; k++) { const p = Sys.price(id); if (!spendLs(p, '坊市購買')) { if (!k) toast('靈石不足'); break; } Inv.add(id, 1, '坊市'); S.mkt.pr[id] = Math.min(.6, (S.mkt.pr[id] || 0) + .01); } },
   sell(id, n = 1) { let got = 0; for (let k = 0; k < n; k++) { if (!Inv.take({ [id]: 1 })) break; const p = Sys.price(id, true); gainLs(p, '坊市出售'); got += p; S.mkt.pr[id] = Math.min(.6, (S.mkt.pr[id] || 0) + .02); } if (got) log('售出 ' + Inv.name(id) + '，得靈石 ' + got); },
   genAuction(d) {
-    const m = Math.min(8, F.mi() + 1), pool = ['p_wash', 'p_life', 'bp' + m, 'egg', 't_thunder', 's' + Math.min(9, m + 3), 'p_qi2', 'c' + Math.min(9, m + 2)];
-    S.auc = { day: d, lots: pool.sort(() => U.r() - .5).slice(0, 3).map(id => { const v = (D.IT[id] || { p: 500 }).p * 1.5 ** F.mi(); return { id, n: id === 't_thunder' ? 3 : 1, cur: Math.round(v * .6), max: Math.round(v * (.9 + U.r() * .9)), who: '', done: 0 }; }) };
+    const m = Math.min(8, F.mi() + 1), pool = ['p_wash', 'p_life', 'bp' + m, 'egg', 't_thunder', 's' + Math.min(9, m + 3), Sys.qiId(), 'c' + Math.min(9, m + 2)];
+    S.auc = { day: d, lots: pool.sort(() => U.r() - .5).slice(0, 3).map(id => { const q = D.QI.includes(id) ? 10 : 1, v = (D.IT[id] || { p: 500 }).p * q * 1.5 ** F.mi(); return { id, n: id === 't_thunder' ? 3 : q, cur: Math.round(v * .6), max: Math.round(v * (.9 + U.r() * .9)), who: '', done: 0 }; }) };
   },
   bid(i) {
     const L = S.auc.lots[i]; if (!L || L.done) return;
@@ -375,7 +425,7 @@ const Sys = {
     if (ch(.07)) add('o' + Math.min(5, Math.ceil((r + 1) / 2)), 1);
     if (ch(.03)) add(U.pick(['paper', 'wood', 'jade']), 1);
     if (S.pets.length + bag.pets.length < 30 && ch(elite ? .004 : .0003)) { bag.pets.push(kind); }
-    for (const t of S.sect.tasks) if (t.k === 'kill' && t.r === r && !t.done) t.got = Math.min(t.n, t.got + 1);
+    for (const t of S.sect.tasks) if (t.k === 'kill' && t.r <= r && !t.done) t.got = Math.min(t.n, t.got + 1);
     return bag;
   },
   bankBag(bag, frac = 1, src = '秘境') {

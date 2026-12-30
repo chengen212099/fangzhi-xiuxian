@@ -12,7 +12,15 @@ const UI = {
   q: k => `<button class="q" data-a="help" data-x="${k}" aria-label="說明">?</button>`,
   btn: (a, x, t, cls = '', dis = false) => `<button class="${cls}" data-a="${a}" data-x="${x}"${dis ? ' disabled' : ''}>${t}</button>`,
   toast(m) { const d = document.createElement('div'); d.textContent = m; $('toast').appendChild(d); setTimeout(() => d.remove(), 2600); },
-  petCore: {}, dispR: {},
+  petCore: {}, dispR: {}, num: {},
+  /* 數量輸入框：值記在 UI.num[key]，重繪不會遺失 */
+  numIn: (key, def, lab) => `<input type="number" inputmode="numeric" min="1" step="1" data-a="num" data-x="${key}" value="${UI.num[key] || def}" aria-label="${lab}" style="width:76px">`,
+  numOf: (key, def) => Math.max(1, Math.floor(+UI.num[key] || def)),
+  cores: () => ['c1', 'c2', 'c3', 'c4', 'c5', 'c6', 'c7', 'c8', 'c9'].filter(c => Inv.n(c)),
+  feedRow(key, cur, selA, act, word, dis) {
+    const cs = UI.cores(); if (!cs.length) return '<span class="mute">沒有妖丹可用。</span>'; const c = cs.includes(cur) ? cur : cs[cs.length - 1];
+    return `<span style="display:inline-flex;gap:4px;align-items:center;flex-wrap:wrap"><select data-a="${selA}" data-x="${key}" aria-label="選擇妖丹">${cs.map(k => `<option value="${k}"${k === c ? ' selected' : ''}>${D.IT[k].n}（${U.f(Inv.n(k))}）</option>`).join('')}</select>${UI.numIn('f' + key, 10, word + '數量')}${UI.btn(act, key + ':' + c + ':n', dis ? '已滿' : word, 'sm', dis)}${UI.btn(act, key + ':' + c + ':all', '全部', 'ghost sm', dis)}</span>`;
+  },
   skNew: () => D.SK.some(K => S.st >= K.req && !(S.sk[K.id] || 0) && (K.id !== 'art' || S.gear.length) && (() => { const c = Sys.skCost(K.id); return S.ls >= c.ls && Inv.has(c.c); })()),
   modal(html) { $('mbox').innerHTML = html + '<div class="row" style="margin-top:14px;justify-content:flex-end"><button data-a="close">收起</button></div>'; $('modal').style.display = 'flex'; },
   close() { $('modal').style.display = 'none'; },
@@ -40,7 +48,7 @@ const UI = {
       <span class="res"><span title="靈石"><i class="gem"></i>${U.f(S.ls)}</span><span title="宗門貢獻"><i class="coin"></i>${U.f(S.sect.con)}</span><span class="pw">戰力 ${U.f(F.power())}</span></span></div>
       <div><div class="pl"><span>修為${nx ? '（距' + nx.n + (S.exp >= req ? '：可衝擊瓶頸' : '約 ' + U.t(left)) + '）' : ''}</span><b>${U.f(S.exp)} / ${U.f(req)}</b></div><div class="prog"><i style="width:${U.cl(S.exp / req * 100, 0, 100)}%"></i></div></div>
       <div class="meta"><span>修煉 <b>${U.f(rate)}</b>/秒</span><span>靈根 <b>${S.root.el.join('')}${D.ROOTQ[S.root.q].n}</b></span><span class="${warn ? 'bad' : ''}">壽元 <b>${Math.floor(S.age)}</b>/${lm} 載</span>` +
-      (S.demon >= 1 ? `<span class="${S.demon > 50 ? 'bad' : ''}">心魔 <b>${Math.round(S.demon)}</b></span>` : '') + (S.tox >= 1 ? `<span>丹毒 <b>${Math.round(S.tox)}</b></span>` : '') + (S.reb ? `<span>宿慧 ${S.reb} 層</span>` : '') + '</div>';
+      (S.demon >= 1 ? `<span class="${S.demon > 50 ? 'bad' : ''}">心魔 <b>${Math.round(S.demon)}</b></span>` : '') + (S.tox >= 1 ? `<span>丹毒 <b>${Math.round(S.tox)}</b>/${D.TOX.max}</span>` : '') + (S.reb ? `<span>宿慧 ${S.reb} 層</span>` : '') + '</div>';
     $('sect').textContent = D.SECT;
     for (const b of $('vseg').children) b.classList.toggle('on', b.dataset.x === (S.opt.view === 'fp' ? 'fp' : 'tp'));
   },
@@ -57,11 +65,19 @@ const UI = {
         <div class="row">服用 ${[0, 1, 2, 3].map(n => `<button class="sm ${sel === n ? 'gold' : 'ghost'}" data-a="pills" data-x="${n}" ${n > have ? 'disabled' : ''}>${n} 枚</button>`).join('')}</div>
         <div class="row">${UI.btn('major', sel, '衝擊' + M.n + '（成功率 ' + U.pct(Sys.majorRate(sel)) + '）', 'gold', !full)}<label class="row mute"><input type="checkbox" data-a="opt" data-x="autoMajor" ${S.opt.autoMajor ? 'checked' : ''}> 修為圓滿自動衝擊（服 ${want} 枚，丹藥不足時等待）</label></div>`;
       }
-      const pills = ['p_qi', 'p_qi2', 'p_calm', 'p_life', 'p_wash'].filter(i => Inv.n(i));
+      const pills = [...D.QI.filter(q => q !== Sys.qiId() && D.QI.indexOf(q) < F.mi()), 'p_calm', 'p_life', 'p_wash'].filter(i => Inv.n(i));
+      const q = Sys.qiId(), room = Sys.qiRoom(), wait = room ? 0 : (S.tox + D.TOX.pill - D.TOX.max) * D.TOX.sec;
+      const qi = `<div class="card"><div class="hd">${UI.ic(q, Inv.n(q))}<span class="chip">${D.MAJ[F.mi()].n}期修煉丹</span></div>
+        <div class="pl"><span>丹毒</span><b>${Math.round(S.tox)} / ${D.TOX.max}</b></div><div class="prog"><i style="width:${S.tox / D.TOX.max * 100}%;background:linear-gradient(90deg,#5b8a52,#9a6ab0)"></i></div>
+        <span class="mute">每枚修為 +${U.f(F.req(S.st) * D.TOX.pct[F.mi()])}（${+(D.TOX.pct[F.mi()] * 100).toFixed(1)}%）、丹毒 +${D.TOX.pill}。${room ? '還能服 <b>' + room + '</b> 枚。' : U.t(wait) + ' 後可再服一枚。'}每 18 分鐘消退 1 點，離線也算。</span>
+        <div class="row">${UI.numIn('qi', 5, '服用數量')}${UI.btn('eatN', q, '服用', 'sm', !Inv.n(q) || !room || full)}${UI.btn('eatMax', q, '服到滿', 'ghost sm', !Inv.n(q) || !room || full)}${Inv.n(q) ? '' : UI.btn('goPill', '', '去煉製', 'ghost sm')}</div>
+        <div class="row">${UI.ic('p_detox', Inv.n('p_detox'))}${UI.btn('detox', 1, '服 1 枚（丹毒 -2）', 'ghost sm', !Inv.n('p_detox') || S.tox <= 0)}${UI.btn('detox', 999, '全部服下', 'ghost sm', !Inv.n('p_detox') || S.tox <= 0)}<button class="ghost sm" data-a="where" data-x="p_detox">怎麼取得</button></div>
+        <label class="row mute"><input type="checkbox" data-a="opt" data-x="autoPill" ${S.opt.autoPill ? 'checked' : ''}> 丹毒有空位時自動服用修煉丹</label></div>`;
       const pr = Sys.pendingRoot;
       return `<h2>境界 ${UI.q('bt')}</h2><div class="card">${bt}<div class="kv"><span>修煉加成</span><span>${Object.entries(parts).filter(p => p[1]).map(p => p[0] + ' +' + U.pct(p[1])).join('、') || '無'}　${UI.q('cult')}</span><span>靈根倍率</span><span>×${F.rootM()}</span></div></div>
       ${pr ? `<div class="card"><b>洗靈結果：${pr.el.join('')}${D.ROOTQ[pr.q].n}（×${D.ROOTQ[pr.q].m}）</b><span class="mute">現有：${S.root.el.join('')}${D.ROOTQ[S.root.q].n}（×${F.rootM()}）</span><div class="row">${UI.btn('wash', 1, '接受新根', 'gold')}${UI.btn('wash', 0, '保留舊根', 'ghost')}</div></div>` : ''}
-      <h2>丹藥 ${UI.q('life')}</h2><div class="row">${pills.length ? pills.map(i => UI.btn('eat', i, UI.ic(i, Inv.n(i)), 'ghost sm')).join('') : '<span class="mute">行囊中沒有可服用的丹藥。</span>'}</div>
+      <h2>修煉丹 ${UI.q('pill')}</h2>${qi}
+      ${pills.length ? `<h2>其他丹藥 ${UI.q('life')}</h2><div class="row">${pills.map(i => UI.btn('eat', i, UI.ic(i, Inv.n(i)), 'ghost sm')).join('')}</div>` : ''}
       <h2>見聞</h2><div id="log">${S.log.slice(0, 40).map(l => `<div class="${l.c}">${U.esc(l.m)}</div>`).join('')}</div>`;
     },
     dao() {
@@ -87,7 +103,7 @@ const UI = {
       const un = Sys.unlockedReg();
       const opt = `<div class="card"><div class="row">
         <label class="row">服丹線 <select data-a="healAt">${[.3, .4, .5, .6].map(v => `<option value="${v}" ${S.opt.healAt === v ? 'selected' : ''}>${v * 100}%</option>`).join('')}</select></label>
-        <label class="row">腳下陣法 <select data-a="form"><option value="">無</option>${['f_kill', 'f_guard'].filter(f => Inv.n(f)).map(f => `<option value="${f}" ${S.formOn === f ? 'selected' : ''}>${D.FORM[f].n}</option>`).join('')}</select></label>
+        <label class="row">腳下陣法 <select data-a="form"><option value="">無</option>${['f_kill', 'f_guard'].filter(f => Inv.n(f)).map(f => `<option value="${f}" ${S.formOn === f ? 'selected' : ''}>${D.FORM[f].n}・${D.PIN[S.formLv[f] - 1]}</option>`).join('')}</select></label>
         <label class="row">傀儡 <select data-a="pup"><option value="-1">無</option>${S.pups.map((p, i) => `<option value="${i}" ${S.pupOn === i ? 'selected' : ''}>${D.PUP[p].n}</option>`).join('')}</select></label></div>
         <span class="mute">出戰靈獸：${S.petOn >= 0 && S.pets.find(p => p.id === S.petOn) ? D.BEAST[S.pets.find(p => p.id === S.petOn).sp].n : '無'}　回春丹 ${Inv.n('p_heal')}　九轉還魂丹 ${Inv.n('p_heal2')}　土遁符 ${Inv.n('t_escape')}</span></div>`;
       const cards = D.REG.map((R, i) => {
@@ -109,13 +125,13 @@ const UI = {
         const left = p.dur - (G.now() - p.t0) / 1000;
         return `<div class="card plot"><b>藥田 ${i + 1}</b>${UI.ic('h' + D.IT[p.sd].g)}<div class="prog" style="width:100%"><i style="width:${U.cl((1 - left / p.dur) * 100, 0, 100)}%"></i></div>${left > 0 ? `<span class="mute">${U.t(left)} 後成熟</span>` : UI.btn('harvest', i, '採收', 'gold sm')}${autoSel(i)}</div>`;
       }).join('');
-      const dis = S.dis.map((d, i) => `<div class="card"><div class="hd"><b>${d.n}</b><span class="chip">資質 ${d.tal}</span></div><span class="mute">${D.ST[Math.min(d.lv, D.MAXST)].n}　傳承 ${d.inh} 次</span><select data-a="job" data-x="${i}">${[['herb', '採藥'], ['ore', '挖礦'], ['cult', '閉關']].map(j => `<option value="${j[0]}" ${d.job === j[0] ? 'selected' : ''}>${j[1]}</option>`).join('')}</select></div>`).join('');
+      const dis = S.dis.map((d, i) => { const J = D.JOB[d.job], y = Sys.disYield(d), rt = Sys.disRate(d) * (y.con || 1); return `<div class="card"><div class="hd"><b>${d.n}</b><span class="chip">資質 ${d.tal}</span></div><span class="mute">${D.ST[Math.min(d.lv, D.MAXST)].n}　已傳承 ${d.inh} 次（再升 ${9 - d.lv % 9} 級下次傳承，悟道 +3%）</span><select data-a="job" data-x="${i}" aria-label="差事">${Object.entries(D.JOB).map(([k, j]) => `<option value="${k}" ${d.job === k ? 'selected' : ''}>${j.n}</option>`).join('')}</select><span class="mute">${J.d}</span>${rt ? `<span>每小時約 <b>${rt.toFixed(1)}</b> ${y.con ? '點貢獻' : '個' + Inv.name(y.id)}</span>` : ''}</div>`; }).join('');
       return `<h2>洞府 ${UI.q('cave')}</h2><div class="grid">
         <div class="card"><div class="hd"><b>洞府第 ${S.cave.lv} 層</b></div><span class="mute">藥田 ${S.plots.length}　弟子上限 ${Math.min(8, S.cave.lv)}　修煉 +${(S.cave.lv - 1) * 5}%</span>${S.cave.lv < 9 ? `<div class="row">${UI.need(cc.o)} <span class="it ${S.ls >= cc.ls ? '' : 'bad'}">靈石 ${U.f(cc.ls)}</span> <span class="it ${S.cave.lv < F.mi() + 2 ? '' : 'bad'}">境界 ${D.MAJ[S.cave.lv - 1].n}</span></div>${UI.btn('caveUp', '', '擴建至第 ' + (S.cave.lv + 1) + ' 層', 'sm')}` : ''}</div>
         <div class="card"><div class="hd"><b>靈脈 ${S.cave.vein ? D.PIN[S.cave.vein - 1] : '無'}</b></div><span class="mute">修煉 +${S.cave.vein * 12}%，藥田生長 +${S.cave.vein * 10}%</span>${S.cave.vein < 9 ? `<div class="row">${UI.need(vc.c)} <span class="it ${S.ls >= vc.ls ? '' : 'bad'}">靈石 ${U.f(vc.ls)}</span></div>${UI.btn('veinUp', '', '引脈', 'sm')}` : ''}</div>
-        <div class="card"><div class="hd"><b>聚靈陣 ${S.cave.gather}/3</b></div><span class="mute">${D.FORM.f_gather.d}</span>${UI.btn('gather', '', '佈陣（持有 ' + Inv.n('f_gather') + '）', 'sm', !Inv.n('f_gather') || S.cave.gather >= 3)}</div></div>
+        <div class="card"><div class="hd"><b>聚靈陣 ${S.cave.gather}/3</b><span class="chip">${D.PIN[S.formLv.f_gather - 1]}</span></div><span class="mute">修煉 +${U.pct(F.form('f_gather'))}。最多佈 3 座；多的陣盤可到「百藝・陣法」祭煉升階。</span>${UI.btn('gather', '', '佈陣（持有 ' + Inv.n('f_gather') + '）', 'sm', !Inv.n('f_gather') || S.cave.gather >= 3)}</div></div>
         <h2>藥園 ${UI.q('autoSeed')}</h2><div class="card"><label class="row"><input type="checkbox" data-a="opt" data-x="seedBuy" ${S.opt.seedBuy ? 'checked' : ''}> 自動播種時種子不足，向坊市購買（靈石須有售價三倍以上）</label></div><div class="grid">${plots}</div>
-        <h2>弟子 ${UI.q('dis')}</h2><div class="grid">${dis}<div class="card"><b>收徒</b><span class="mute">靈石 ${U.f(Sys.disCost())}</span>${UI.btn('recruit', '', '開山收徒', 'sm', S.dis.length >= Math.min(8, S.cave.lv))}</div></div>`;
+        <h2>弟子 ${UI.q('dis')}</h2><p class="mute">弟子會自動幫你做事，離線也不停，帶回的東西直接進行囊。${S.dis.length ? '目前悟道速度因傳承 +' + U.pct(S.inherit) + '。' : '先收一名弟子，再替他選差事。'}</p><div class="grid">${dis}<div class="card"><b>收徒</b><span class="mute">靈石 ${U.f(Sys.disCost())}</span>${UI.btn('recruit', '', '開山收徒', 'sm', S.dis.length >= Math.min(8, S.cave.lv))}</div></div>`;
     },
     craft() {
       const a = UI.sub.craft, A = S.arts[a];
@@ -125,38 +141,56 @@ const UI = {
       else body = '<div class="grid">' + D.RC.map((r, i) => [r, i]).filter(([r]) => r.a === a || (a === '器' && D.PUP[r.o])).map(([r, i]) => {
         const can = r.g <= A.lv + 1, ok = Inv.has(r.i);
         const own = D.ART[r.o] ? S.gear.filter(g => g.id === r.o).length : D.PUP[r.o] ? S.pups.filter(x => x === r.o).length : Inv.n(r.o);
-        return `<div class="card"><div class="hd">${UI.ic(r.o)}<span class="mute" style="font-size:13px;margin-left:auto;margin-right:6px">持有 <b style="color:var(--tx)">${own}</b></span><span class="chip">${D.PIN[r.g - 1]}</span></div><span class="mute">${U.esc((D.IT[r.o] || D.FORM[r.o] || {}).d || (D.ART[r.o] ? '法寶：攻擊 +' + U.pct(D.ART[r.o].atk) + '、減傷 ' + U.pct(D.ART[r.o].def) : D.PUP[r.o] ? '傀儡：出戰協攻，威力為攻擊 ' + U.pct(D.PUP[r.o].pw) : ''))}</span><div class="row">${UI.need(r.i)}</div>
+        return `<div class="card"><div class="hd">${UI.ic(r.o)}<span class="mute" style="font-size:13px;margin-left:auto;margin-right:6px">持有 <b style="color:var(--tx)">${own}</b></span><span class="chip">${D.PIN[r.g - 1]}</span></div><span class="mute">${r.y ? '一爐 ' + r.y + ' 枚。' : ''}${U.esc((D.IT[r.o] || D.FORM[r.o] || {}).d || (D.ART[r.o] ? '法寶：攻擊 +' + U.pct(D.ART[r.o].atk) + '、減傷 ' + U.pct(D.ART[r.o].def) : D.PUP[r.o] ? '傀儡：出戰協攻，威力為攻擊 ' + U.pct(D.PUP[r.o].pw) : ''))}</span><div class="row">${UI.need(r.i)}</div>
         <div class="row">${can ? UI.btn('craft', i, '煉製（' + U.pct(Sys.craftRate(r)) + '）', 'sm', !ok) + UI.btn('craft5', i, '×5', 'ghost sm', !ok) : '<span class="mute">造詣不足</span>'}</div></div>`; }).join('') + '</div>';
+      if (a === '陣') { // 陣階祭煉
+        const eff = { f_gather: lv => '修煉 +' + U.pct(F.form('f_gather', lv)), f_kill: lv => '每秒造成攻擊 ' + U.pct(F.form('f_kill', lv)) + ' 傷害', f_guard: lv => '受到傷害 -' + U.pct(F.form('f_guard', lv)) };
+        body = `<h2>陣法祭煉 ${UI.q('form')}</h2><p class="mute">多煉的同種陣盤用來提升陣階；陣階上限等於陣法造詣（目前${D.PIN[A.lv - 1]}）。</p><div class="grid">${Object.keys(D.FORM).map(f => { const lv = S.formLv[f], sp = Sys.formSpare(f), cap = lv >= A.lv;
+          return `<div class="card"><div class="hd">${UI.ic(f)}<span class="chip">陣階 ${D.PIN[lv - 1]}</span></div><span class="mute">目前：${f === 'f_gather' && !S.cave.gather ? '尚未佈在洞府' : eff[f](lv)}${lv < 9 && !(f === 'f_gather' && !S.cave.gather) ? '<br>下一階：' + eff[f](lv + 1) : ''}</span>${lv >= 9 ? '<span class="mute">已至九品。</span>' : `<span class="${sp >= lv ? '' : 'bad'}">多餘陣盤 ${sp}/${lv}${f === 'f_gather' ? '' : '（另留 1 副使用）'}</span>${UI.btn('formUp', f, cap ? '需提升陣法造詣' : '祭煉', 'sm', cap || sp < lv)}`}</div>`; }).join('')}</div><h2>煉製陣盤</h2>` + body;
+      }
       const eqSp = S.eq >= 0 && S.gear[S.eq] ? S.gear[S.eq].sp : 0, gStat = (g, sp) => '攻擊 +' + U.pct(D.ART[g.id].atk * (1 + sp * .08)) + '、減傷 ' + U.pct(D.ART[g.id].def);
-      const gear = S.gear.map((g, i) => `<div class="card"><div class="hd">${UI.ic(g.id)}<span class="chip">器靈 ${g.sp} 層</span></div><span class="mute">${S.eq === i ? '目前：' + gStat(g, g.sp) + '（法寶本身 +' + U.pct(D.ART[g.id].atk) + '，器靈 ' + g.sp + ' 層再放大 ' + (g.sp * 8) + '%）' : '若祭為本命：' + gStat(g, eqSp) + (eqSp ? '（器靈 ' + eqSp + ' 層隨主遷入）' : '')}</span>${S.eq === i ? `<span class="chip">本命</span><div class="prog"><i style="width:${U.cl(g.sx / Sys.spReq(g.sp) * 100, 0, 100)}%"></i></div><div class="row">${(() => { const cs = ['c1', 'c2', 'c3', 'c4', 'c5', 'c6'].filter(c => Inv.n(c)); if (!cs.length) return '<span class="mute">沒有妖丹可溫養。</span>'; let c = UI.spCore; if (!cs.includes(c)) c = cs[cs.length - 1]; const dis = g.sp >= 10;
-          return `<span style="display:inline-flex;gap:4px;align-items:center;flex-wrap:wrap"><select data-a="spCore" aria-label="選擇溫養的妖丹">${cs.map(k => `<option value="${k}"${k === c ? ' selected' : ''}>${D.IT[k].n}（${U.f(Inv.n(k))}）</option>`).join('')}</select>${UI.btn('feedSp', c, dis ? '器靈已滿' : '溫養 1', 'ghost sm', dis)}${UI.btn('feedSp10', c, '×10', 'ghost sm', dis)}</span>`; })()}</div>` : `<div class="row">${UI.btn('equip', i, '祭煉為本命', 'ghost sm')} ${UI.btn('smeltAsk', i, '熔入本命', 'ghost sm', S.eq < 0)} ${UI.btn('salvAsk', i, '分解', 'ghost sm')}</div>`}</div>`).join('');
+      const gear = S.gear.map((g, i) => `<div class="card"><div class="hd">${UI.ic(g.id)}<span class="chip">器靈 ${g.sp} 層</span></div><span class="mute">${S.eq === i ? '目前：' + gStat(g, g.sp) + '（法寶本身 +' + U.pct(D.ART[g.id].atk) + '，器靈 ' + g.sp + ' 層再放大 ' + (g.sp * 8) + '%）' : '若祭為本命：' + gStat(g, eqSp) + (eqSp ? '（器靈 ' + eqSp + ' 層隨主遷入）' : '')}</span>${S.eq === i ? `<span class="chip">本命</span><div class="prog"><i style="width:${U.cl(g.sx / Sys.spReq(g.sp) * 100, 0, 100)}%"></i></div><div class="row">${UI.feedRow('sp', UI.spCore, 'spCore', 'feedSpN', '溫養', g.sp >= 10)}</div>` : `<div class="row">${UI.btn('equip', i, '祭煉為本命', 'ghost sm')} ${UI.btn('smeltAsk', i, '熔入本命', 'ghost sm', S.eq < 0)} ${UI.btn('salvAsk', i, '分解', 'ghost sm')}</div>`}</div>`).join('');
       return `<h2>六藝 ${UI.q('craft')}</h2><div class="row">${tabs}</div><p class="mute">${D.ARTN[a]}造詣 ${D.PIN[A.lv - 1]}　<span class="prog" style="display:inline-block;width:160px;vertical-align:middle"><i style="width:${A.lv >= 9 ? 100 : U.cl(A.x / Sys.artReq(A.lv) * 100, 0, 100)}%"></i></span></p>${body}
       <h2>法寶與器靈</h2><div class="grid">${gear || '<span class="mute">尚無法寶。煉器可得。</span>'}</div>`;
     },
     pet() {
-      const un = Sys.unlockedReg();
-      const cards = S.pets.map(p => { const B = D.BEAST[p.sp], d = S.disp.find(x => x.pid === p.id), ac = Sys.awakeCost(p);
+      const un = Sys.unlockedReg(), cnt = {}; for (const p of S.pets) cnt[p.sp] = (cnt[p.sp] || 0) + 1;
+      const sp = cnt[UI.sub.pet] ? UI.sub.pet : '', kinds = Object.keys(D.BEAST).filter(k => cnt[k]), extra = Sys.petExtra(sp), hasOn = S.pets.some(q => q.id === S.petOn);
+      const busy = p => !!S.disp.find(x => x.pid === p.id);
+      const list = S.pets.filter(p => !sp || p.sp === sp).sort((a, b) => (b.id === S.petOn) - (a.id === S.petOn) || busy(b) - busy(a) || b.bl - a.bl || b.lv - a.lv);
+      const cards = list.map(p => { const B = D.BEAST[p.sp], d = S.disp.find(x => x.pid === p.id), ac = Sys.awakeCost(p), on = S.petOn === p.id;
+        let disp = '';
+        if (!on && !d) { const r = Math.min(un, UI.dispR[p.id] ?? un), w = Sys.dispGain(p, 1, r);
+          disp = `<div class="row"><span class="mute">派遣到</span><select data-a="dispR" data-x="${p.id}" aria-label="派遣地點">${D.REG.slice(0, un + 1).map((R, i) => `<option value="${i}"${i === r ? ' selected' : ''}>${R.n}</option>`).join('')}</select>${[1, 2, 4].map(h => UI.btn('disp', p.id + ':' + h, h + ' 小時', 'ghost sm')).join('')}</div>
+          <span class="mute">每小時約得：靈石 ${U.f(w.ls)}、${Object.entries(w.it).map(([k, v]) => Inv.name(k) + ' ' + v[0] + '～' + v[1]).join('、')}，另有 ${U.pct(w.egg)} 機率得靈獸卵</span>`; }
         return `<div class="card"><div class="hd"><span class="it"><img alt="" src="${Art.petIcon(p.sp, p.bl)}" style="width:48px;height:48px"><b>${B.n}</b></span><span class="chip">${D.BLOOD[p.bl]}</span></div>
         <span class="mute">等級 ${p.lv}　戰力 ${U.f(Sys.petPow(p))}</span>
         <span class="mute">天賦・${B.tr}</span>
-        ${d ? `<span class="mute">派遣${D.REG[d.r].n}中，${U.t((d.end - G.now()) / 1000)} 後歸</span>` : `<div class="row">${S.petOn === p.id ? '<span class="chip">出戰</span>' : UI.btn('petOn', p.id, '出戰', 'ghost sm')}${(() => { const cs = ['c1', 'c2', 'c3', 'c4', 'c5', 'c6'].filter(c => Inv.n(c)); if (!cs.length) return ''; let c = UI.petCore[p.id]; if (!cs.includes(c)) c = cs[cs.length - 1]; const dis = p.lv >= 60;
-          return `<span style="display:inline-flex;gap:4px;align-items:center;flex-wrap:wrap"><select data-a="petCore" data-x="${p.id}" aria-label="選擇餵養的妖丹">${cs.map(k => `<option value="${k}"${k === c ? ' selected' : ''}>${D.IT[k].n}（${U.f(Inv.n(k))}）</option>`).join('')}</select>${UI.btn('petFeed', p.id + ':' + c, '餵 1', 'ghost sm', dis)}${UI.btn('petFeed10', p.id + ':' + c, '×10', 'ghost sm', dis)}</span>`; })()}</div>
-        ${p.bl < 4 ? `<div class="row">${UI.need(ac)}${UI.btn('awaken', p.id, '血脈覺醒', 'sm')}</div>` : ''}
-        ${S.petOn !== p.id ? `<div class="row"><select data-a="dispR" data-x="${p.id}">${D.REG.slice(0, un + 1).map((R, i) => `<option value="${i}"${i === (UI.dispR[p.id] != null ? UI.dispR[p.id] : un) ? ' selected' : ''}>${R.n}</option>`).join('')}</select>${[1, 2, 4].map(h => UI.btn('disp', p.id + ':' + h, h + ' 時辰', 'ghost sm')).join('')}</div>` : ''}${Sys.petFree(p) ? `<div class="row">${S.pets.some(q => q.id === S.petOn) ? UI.btn('devourAsk', p.id, '餵給出戰靈獸吞噬', 'ghost sm') : ''}${UI.btn('releaseAsk', p.id, '放生', 'ghost sm')}</div>` : ''}`}</div>`; }).join('');
-      const eggs = Inv.n('egg') ? `<div class="card"><b>靈獸卵 ×${Inv.n('egg')}</b>${UI.btn('hatch', '', '孵化', 'gold sm')}</div>` : '';
+        ${d ? `<span class="mute">派遣${D.REG[d.r].n}中，${U.t((d.end - G.now()) / 1000)} 後歸</span>` : `<div class="row">${on ? '<span class="chip">出戰</span>' : UI.btn('petOn', p.id, '出戰', 'ghost sm')}${UI.feedRow(p.id, UI.petCore[p.id], 'petCore', 'petFeedN', '餵養', p.lv >= 60)}</div>
+        ${p.bl < 4 ? `<div class="row">${UI.need(ac)}${UI.btn('awaken', p.id, '血脈覺醒', 'sm')}</div>` : ''}${disp}
+        ${Sys.petFree(p) ? `<div class="row">${hasOn ? UI.btn('devourAsk', p.id, '餵給出戰靈獸吞噬', 'ghost sm') : ''}${UI.btn('releaseAsk', p.id, '放生', 'ghost sm')}</div>` : ''}`}</div>`; }).join('');
+      const eggs = Inv.n('egg') ? `<div class="card"><b>靈獸卵 ×${Inv.n('egg')}</b>${UI.btn('hatch', '', '孵化', 'gold sm', S.pets.length >= 30)}</div>` : '';
       const seen = Object.keys(D.BEAST).map(k => `<span class="chip">${S.seen[k] ? D.BEAST[k].n : '？？'}</span>`).join(' ');
-      return `<h2>靈獸 ${UI.q('pet')}</h2><div class="grid">${cards || '<p class="mute">尚未收服靈獸。擊敗妖獸有機率掉落幼崽，精英與巨獸機率更高。</p>'}${eggs}</div><h2>妖獸圖鑑</h2><p>${seen}</p>`;
+      const tab = (k, n, c) => `<button class="sm ${sp === k ? 'gold' : 'ghost'}" data-a="psub" data-x="${k}">${n} ${c}</button>`;
+      return `<h2>靈獸 ${S.pets.length}/30 ${UI.q('pet')}</h2><div class="card"><b>靈獸譜：已養 ${F.petKinds()}/10 種，攻擊與氣血 +${F.petKinds() * 2}%</b>
+        <span class="mute">每種留一隻就有加成。一隻出戰，其餘可派遣（同時 ${S.disp.length}/${Sys.dispMax()} 隻，御獸造詣每三級多一隻）${UI.q('disp')}；重複的拿去吞噬或放生。</span></div>
+        ${S.pets.length ? `<div class="row" style="margin:8px 0">${tab('', '全部', S.pets.length)}${kinds.map(k => tab(k, D.BEAST[k].n, cnt[k])).join('')}</div>` : ''}
+        ${extra.length ? `<div class="card"><span>${sp ? D.BEAST[sp].n : '每個品種'}只留最強一隻，多出 <b>${extra.length}</b> 隻：</span><div class="row">${hasOn ? UI.btn('devAllAsk', sp, '全部餵給出戰靈獸', 'sm') : ''}${UI.btn('relAllAsk', sp, '全部放生', 'ghost sm')}</div></div>` : ''}
+        <div class="grid" style="margin-top:8px">${cards || '<p class="mute">尚未收服靈獸。擊敗妖獸有機率掉落幼崽，精英與巨獸機率更高。</p>'}${eggs}</div><h2>妖獸圖鑑</h2><p>${seen}</p>`;
     },
     sect() {
       const R = D.RANK[S.sect.rank], N = D.RANK[S.sect.rank + 1], d = U.day(G.now());
       const tasks = S.sect.tasks.map((t, i) => {
         let tx = '', prog = '', can = false;
-        if (t.k === 'kill') { tx = '於' + D.REG[t.r].n + '斬妖 ' + t.n + ' 隻'; prog = t.got + '/' + t.n; can = t.got >= t.n; }
+        if (t.k === 'kill') { tx = '於' + D.REG[t.r].n + '或更高階秘境斬妖 ' + t.n + ' 隻'; prog = t.got + '/' + t.n; can = t.got >= t.n; }
         if (t.k === 'give') { tx = '上繳' + Inv.name(t.id) + ' ' + t.n; prog = Inv.n(t.id) + '/' + t.n; can = Inv.n(t.id) >= t.n; }
         if (t.k === 'craft') { const g = S.stat.craft - t.base; tx = '開爐煉製 ' + t.n + ' 次'; prog = Math.min(g, t.n) + '/' + t.n; can = g >= t.n; }
         return `<div class="card"><b>${tx}</b><span class="mute">進度 ${prog}　貢獻 +${t.con}</span>${t.done ? '<span class="chip">已完成</span>' : UI.btn('task', i, '交付', 'sm', !can)}</div>`;
       }).join('');
-      const shop = Sys.sectShop.map((it, i) => `<div class="card"><div class="hd">${UI.ic(it.id)}<span class="chip">${D.RANK[it.r || 1].n}</span></div>${UI.btn('sbuy', i, '兌換（' + it.c + ' 貢獻）', 'ghost sm', S.sect.rank < (it.r || 1) || S.sect.con < it.c)}</div>`).join('');
+      const shop = Sys.sectShop.map((it, i) => { if (/^bp/.test(it.id || '') && +it.id.slice(2) <= F.mi()) return ''; // 已用不到的破境丹不再列出
+        const c = Sys.sectCost(it), left = Sys.sectLeft(it), lk = S.sect.rank < (it.r || 0), desc = it.k === 'ins' ? '立即得悟道點 ' + U.f(Sys.insGain()) + '（約兩小時份）' : it.d || D.IT[it.id].d || '可孵出隨機靈獸';
+        const tag = it.perm ? '已 ' + S.sect.perm[it.k] + '/' + Sys.PERM_MAX + ' 次，共 +' + S.sect.perm[it.k] * 2 + '%' : it.day ? '今日剩 ' + left : D.RANK[it.r || 0].n;
+        return `<div class="card"><div class="hd">${it.id ? UI.ic(it.id) : `<b>${it.n}</b>`}<span class="chip">${tag}</span></div><span class="mute">${desc}${it.k === 'clear' ? '（目前' + D.REG[Sys.huntReg()].n + '掉落剩 ' + U.pct(F.dropMult(Sys.huntReg())) + '）' : ''}</span>${UI.btn('sbuy', i, lk ? '需' + D.RANK[it.r].n : left <= 0 ? (it.perm ? '已達上限' : '今日已換完') : '兌換（' + U.f(c) + ' 貢獻）', 'ghost sm', lk || left <= 0 || S.sect.con < c)}</div>`; }).join('');
       return `<h2>${D.SECT} ${UI.q('sect')}</h2><div class="card"><div class="hd"><b>${R.n}</b><span>貢獻 ${U.f(S.sect.con)}</span></div><span class="mute">每日俸祿 ${U.f(Sys.payToday())} 靈石（約等於掛機 ${R.pay} 分鐘，隨秘境進度成長）</span>${N ? `<span class="mute">晉升${N.n}：累計貢獻 ${U.f(Sys.conTotal())} / ${U.f(N.c)}、境界 ${D.ST[N.st].n}${S.st >= N.st ? ' ✓' : ''}</span>${UI.btn('promote', '', '申請晉升', 'sm', Sys.conTotal() < N.c || S.st < N.st)}` : ''}</div>
       <h2>今日任務</h2><div class="grid">${tasks}</div>
       <h2>宗門大比</h2><div class="card"><span class="mute">每日一次，三輪回合戰，對手隨你的實力浮動。</span>${UI.btn('tour', '', S.sect.tour === d ? '今日已參加' : '參加大比', 'gold sm', S.sect.tour === d || Bat.fighting())}</div>
@@ -172,13 +206,13 @@ const UI = {
       const ids = Object.keys(S.inv).filter(k => S.inv[k] > 0).sort((a, b) => ((D.IT[a] || {}).t || '').localeCompare((D.IT[b] || {}).t || '') || ((D.IT[a] || {}).g || 0) - ((D.IT[b] || {}).g || 0));
       const sel = UI.sel.item && S.inv[UI.sel.item] ? UI.sel.item : null;
       const it = sel ? (D.IT[sel] || D.FORM[sel] || {}) : null;
-      return `<h2>行囊</h2>${sel ? `<div class="card"><div class="hd">${UI.ic(sel, Inv.n(sel))}<span class="chip">${D.PIN[(it.g || 1) - 1]}</span></div><span class="mute">${U.esc(it.d || '材料')}</span><div class="row">${['p_qi', 'p_qi2', 'p_calm', 'p_life', 'p_wash'].includes(sel) ? UI.btn('eat', sel, '服用', 'sm') : ''}${D.IT[sel] ? UI.btn('sell', sel, '售出（' + Sys.price(sel, true) + '）', 'ghost sm') : ''}</div></div>` : ''}
+      return `<h2>行囊</h2>${sel ? `<div class="card"><div class="hd">${UI.ic(sel, Inv.n(sel))}<span class="chip">${D.PIN[(it.g || 1) - 1]}</span></div><span class="mute">${U.esc(it.d || '材料')}</span><div class="row">${[...D.QI, 'p_detox', 'p_calm', 'p_life', 'p_wash'].includes(sel) ? UI.btn('eat', sel, '服用', 'sm') : ''}${D.IT[sel] ? UI.btn('sell', sel, '售出（' + Sys.price(sel, true) + '）', 'ghost sm') : ''}</div></div>` : ''}
       <div class="bag" style="margin-top:10px">${ids.map(k => `<button data-a="item" data-x="${k}"><img alt="" src="${Art.icon(k)}">${U.esc(Inv.name(k))}<b>${S.inv[k]}</b></button>`).join('') || '<span class="mute">空無一物</span>'}</div>`;
     },
     road() {
       const ach = D.ACH.map(a => `<div class="card" style="${S.ach[a[0]] ? '' : 'opacity:.55'}"><b>${a[0]}</b><span class="mute">${a[1]}</span></div>`).join('');
       const bk = Save.backups().map(b => `<button class="ghost sm" data-a="restore" data-x="${b.i}">${new Date(b.t).toLocaleString()} · ${D.ST[b.st].n}</button>`).join(' ');
-      const help = Object.entries(D.HELP).map(([k, v]) => `<details><summary>${{ cult: '修煉', bt: '突破', life: '壽元', root: '靈根', tech: '功法心魔', body: '法體', soul: '神魂', cave: '洞府', craft: '六藝', pet: '靈獸', battle: '秘境戰鬥', view: '雙視角', market: '坊市', sect: '宗門', dis: '弟子' }[k]}</summary><p class="mute">${v}</p></details>`).join('');
+      const help = Object.entries(D.HELP).map(([k, v]) => `<details><summary>${{ cult: '修煉', bt: '突破', life: '壽元', root: '靈根', tech: '功法心魔', body: '法體', soul: '神魂', cave: '洞府', craft: '六藝', pet: '靈獸', battle: '秘境戰鬥', view: '雙視角', market: '坊市', sect: '宗門', dis: '弟子', pill: '修煉丹與丹毒', form: '陣法祭煉', disp: '靈獸派遣', afk: '秘境掛機', autoSeed: '自動播種', zt: '掌天瓶', bug: '噬金蟲', xt: '虛天殿與獵妖榜', dg: '今日功課' }[k] || '其他'}</summary><p class="mute">${v}</p></details>`).join('');
       return `<h2>成就 <span class="mute">${Object.keys(S.ach).length}/${D.ACH.length}</span></h2><div class="grid">${ach}</div>
       <h2>手冊</h2>${help}
       <h2>存檔</h2><div class="card"><span class="mute">每 10 秒自動存檔，每 10 分鐘輪替三份備份。${Save.ok ? '' : '<b class="bad">此瀏覽器無法寫入本機儲存，請定期匯出。</b>'}</span><div class="row">${UI.btn('export', '', '匯出存檔')}${UI.btn('import', '', '匯入存檔', 'ghost')}${UI.btn('wipe', '', '重新入道', 'ghost')}</div><div class="row">${bk || '<span class="mute">尚無備份</span>'}</div></div>
@@ -190,7 +224,7 @@ const UI = {
     document.body.classList.toggle('hideStage', !!Bat.B && Bat.B.kind === 'rt' && !Bat.B.over && UI.tab !== 'realm');
     if (Bat.rs && Bat.cv && !Bat.cv.width && Bat.cv.getBoundingClientRect().width) Bat.rs(); // 由隱藏轉為顯示時重算畫布大小
     if (UI.down) return;
-    { const a = document.activeElement; if (a && a.matches && a.matches('main select, main textarea')) return; } // 選單或輸入框開著時不重繪，否則會被關掉
+    { const a = document.activeElement; if (a && a.matches && a.matches('main select, main textarea, main input[type=number]')) return; } // 選單或輸入框開著時不重繪，否則會被關掉
     const skNew = UI.skNew();
     $('tabs').innerHTML = UI.tabs.map(([k, n]) => `<button class="${k === UI.tab ? 'on' : ''}${k === 'dao' && skNew ? ' dot' : ''}" data-a="tab" data-x="${k}" aria-label="${n}"><i aria-hidden="true">${UI.kanji[k] || n[0]}</i><span>${n}</span></button>`).join('');
     $('panel').innerHTML = UI.P[UI.tab]();
@@ -238,6 +272,16 @@ const UI = {
       case 'pills': UI.sel.pills = n; S.opt.majorPills = n; break;
       case 'major': Sys.tryMajor(n); break;
       case 'eat': Sys.eat(x); break;
+      case 'eatN': Sys.eatQi(x, UI.numOf('qi', 5)); break;
+      case 'eatMax': Sys.eatQi(x, 999); break;
+      case 'detox': Sys.detox(n); break;
+      case 'goPill': UI.sub.craft = '丹'; UI.tab = 'craft'; break;
+      case 'formUp': Sys.formUp(x); break;
+      case 'psub': UI.sub.pet = x; break;
+      case 'relAllAsk': { const L = Sys.petExtra(x); if (!L.length) break; UI.modal(`<h3>放生 ${L.length} 隻靈獸？</h3><p>${L.map(p => D.BEAST[p.sp].n + '（' + D.BLOOD[p.bl] + '・' + p.lv + ' 級）').join('、')}</p><p>每種最強的一隻、出戰與派遣中的都會保留。放生可換回精血與妖丹。</p><p class="bad">放生後無法找回。</p><div class="row">${UI.btn('relAll', x, '確定放生', 'gold')}</div>`); break; }
+      case 'relAll': UI.close(); Sys.releaseAll(x); Save.write(); break;
+      case 'devAllAsk': { const L = Sys.petExtra(x), e = S.pets.find(q => q.id === S.petOn); if (!L.length || !e) break; const t = { ...e }; for (const f of L) Sys.petXp(t, Sys.devourVal(f)); UI.modal(`<h3>吞噬 ${L.length} 隻靈獸？</h3><p>${L.map(p => D.BEAST[p.sp].n + '（' + D.BLOOD[p.bl] + '・' + p.lv + ' 級）').join('、')}</p><p>出戰的${D.BEAST[e.sp].n}：${e.lv} 級 → <b>${t.lv} 級</b>。同種靈獸另有機率提升血脈。每種最強的一隻、出戰與派遣中的都會保留。</p><p class="bad">被吞噬的靈獸就消失了。</p><div class="row">${UI.btn('devAll', x, '確定吞噬', 'gold')}</div>`); break; }
+      case 'devAll': UI.close(); Sys.devourAll(x); Save.write(); break;
       case 'wash': Sys.washAccept(n === 1); break;
       case 'main': S.main = x; log('改以' + D.TECH.find(t => t.id === x).n + '為主修。'); break;
       case 'tech': Sys.techTry(x, () => UI.render()); break;
@@ -263,15 +307,13 @@ const UI = {
       case 'craft': Sys.craft(n, 1); break;
       case 'craft5': Sys.craft(n, 5); break;
       case 'equip': Sys.equip(n); break;
-      case 'feedSp': Sys.feedSpirit(x); break;
-      case 'feedSp10': { const g = S.gear[S.eq], sp0 = g && g.sp, k = Sys.feedSpiritN(x, 10); if (k) UI.toast('溫養了 ' + k + ' 顆' + D.IT[x].n + (g.sp > sp0 ? '，器靈升至 ' + g.sp + ' 層' : '')); break; }
+      case 'feedSpN': { const [k0, c, m] = x.split(':'), g = S.gear[S.eq], sp0 = g && g.sp, k = Sys.feedSpiritN(c, m === 'all' ? 1e6 : UI.numOf('f' + k0, 10)); if (k) UI.toast('溫養了 ' + k + ' 顆' + D.IT[c].n + (g.sp > sp0 ? '，器靈升至 ' + g.sp + ' 層' : '')); break; }
       case 'smeltAsk': { const g = S.gear[n], m = S.gear[S.eq]; if (!g || !m) break; UI.modal(`<h3>熔入本命？</h3><p>將「${D.ART[g.id].n}」（器靈 ${g.sp} 層）熔入本命法寶「${D.ART[m.id].n}」，器靈經驗 +${U.f(Sys.smeltVal(n))}。</p><p class="bad">熔煉後這件法寶就消失了。</p><div class="row">${UI.btn('smelt', n, '確定熔煉', 'gold')}</div>`); break; }
       case 'salvAsk': { const g = S.gear[n]; if (!g) break; const mm = Sys.salvageMats(n); UI.modal(`<h3>分解法寶？</h3><p>分解「${D.ART[g.id].n}」（器靈 ${g.sp} 層），可取回：</p><div class="row">${Object.entries(mm).map(([k, v]) => UI.ic(k, v)).join(' ') || '些許殘料'}</div><p class="bad">分解後這件法寶就消失了，器靈也一併散去。</p><div class="row">${UI.btn('salvage', n, '確定分解', 'gold')}</div>`); break; }
       case 'smelt': UI.close(); Sys.smelt(n); Save.write(); break;
       case 'salvage': UI.close(); Sys.salvage(n); Save.write(); break;
       case 'petOn': S.petOn = n; break;
-      case 'petFeed': { const [pid, c] = x.split(':'); Sys.petFeed(S.pets.find(p => p.id === +pid), c); break; }
-      case 'petFeed10': { const [pid, c] = x.split(':'), p = S.pets.find(q => q.id === +pid), lv0 = p && p.lv, k = Sys.petFeedN(p, c, 10); if (k) UI.toast('餵了 ' + k + ' 顆' + D.IT[c].n + (p.lv > lv0 ? '，升至 ' + p.lv + ' 級' : '')); break; }
+      case 'petFeedN': { const [pid, c, m] = x.split(':'), p = S.pets.find(q => q.id === +pid); if (!p) break; const lv0 = p.lv, k = Sys.petFeedN(p, c, m === 'all' ? 1e6 : UI.numOf('f' + pid, 10)); if (k) UI.toast('餵了 ' + k + ' 顆' + D.IT[c].n + (p.lv > lv0 ? '，升至 ' + p.lv + ' 級' : '')); break; }
       case 'awaken': Sys.awaken(S.pets.find(p => p.id === n)); break;
       case 'releaseAsk': { const p = S.pets.find(q => q.id === n); if (!Sys.petFree(p)) break; const m = Sys.releaseMats(p); UI.modal(`<h3>放生${D.BEAST[p.sp].n}？</h3><p>${D.BLOOD[p.bl]}・${p.lv} 級。放生後可取回：</p><div class="row">${Object.entries(m).map(([k, v]) => UI.ic(k, v)).join(' ')}</div><p class="bad">放生後這隻靈獸就離開了，無法找回。</p><div class="row">${UI.btn('release', n, '確定放生', 'gold')}</div>`); break; }
       case 'release': UI.close(); Sys.release(S.pets.find(q => q.id === n)); Save.write(); break;
@@ -279,7 +321,7 @@ const UI = {
         UI.modal(`<h3>吞噬${D.BEAST[f.sp].n}？</h3><p>讓出戰的${D.BEAST[e.sp].n}（${e.lv} 級）吞噬${D.BEAST[f.sp].n}（${D.BLOOD[f.bl]}・${f.lv} 級）。</p><p>吞噬後 ${e.lv >= 60 ? '已達 60 級上限，修為不再增加' : e.lv + ' 級 → <b>' + t.lv + ' 級</b>'}</p><p>${ch ? '同種靈獸：<b>' + Math.round(ch * 100) + '%</b> 機率血脈提升為「' + D.BLOOD[e.bl + 1] + '」' : e.sp === f.sp ? '血脈已達頂階' : '不同種靈獸，不會提升血脈（吞同種才有機率）'}</p><p class="bad">被吞噬的靈獸就消失了。</p><div class="row">${UI.btn('devour', n, '確定吞噬', 'gold')}</div>`); break; }
       case 'devour': UI.close(); Sys.devour(S.pets.find(q => q.id === n)); Save.write(); break;
       case 'disp': { const [pid, h] = x.split(':').map(Number); const sel = document.querySelector(`select[data-a=dispR][data-x="${pid}"]`); Sys.dispatch(S.pets.find(p => p.id === pid), h, sel ? +sel.value : 0); break; }
-      case 'hatch': if (Inv.take({ egg: 1 })) { const k = U.pick(Object.keys(D.BEAST)); Sys.newPet(k, 0); log('靈獸卵破殼，得' + D.BEAST[k].n + '！', 'up'); } break;
+      case 'hatch': if (S.pets.length < 30 && Inv.take({ egg: 1 })) { const k = U.pick(Object.keys(D.BEAST)); Sys.newPet(k, 0); log('靈獸卵破殼，得' + D.BEAST[k].n + '！', 'up'); } break;
       case 'task': Sys.taskDone(n); break;
       case 'promote': Sys.promote(); break;
       case 'sbuy': Sys.sectBuy(n); break;
@@ -302,7 +344,8 @@ const UI = {
   },
   change(a, x, el) {
     if (a === 'spCore') { UI.spCore = el.value; UI.render(); return; }
-    if (a === 'dispR') { UI.dispR[+el.dataset.x] = +el.value; return; }
+    if (a === 'num') { UI.num[x] = el.value; return; }
+    if (a === 'dispR') { UI.dispR[+el.dataset.x] = +el.value; UI.render(); return; }
     if (a === 'petCore') { UI.petCore[x] = el.value; UI.render(); return; }
     if (a === 'opt') S.opt[x] = el.checked;
     else if (a === 'healAt') S.opt.healAt = +el.value;
@@ -318,7 +361,8 @@ const UI = {
     /* 戰鬥疊層的按鈕每秒會重繪數次：按下即觸發，避免按下與放開之間按鈕被換掉而點不到 */
     let ovDown = 0;
     $('stage').addEventListener('pointerdown', e => { const b = e.target.closest('#ovB [data-a],#ovR [data-a],#ovTR [data-a]'); if (!b || b.disabled || e.button > 0) return; e.preventDefault(); ovDown = performance.now(); UI.act(b.dataset.a, b.dataset.x, b); });
-    document.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b && b.closest('#stage') && performance.now() - ovDown < 800) return; if (b && b.tagName !== 'SELECT' && b.type !== 'checkbox') { UI.act(b.dataset.a, b.dataset.x, b); } if (!e.target.closest('.q')) $('pop').style.display = 'none'; });
+    document.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b && b.closest('#stage') && performance.now() - ovDown < 800) return; if (b && b.tagName !== 'SELECT' && b.tagName !== 'INPUT') { const f = document.activeElement; if (f && f.type === 'number') f.blur(); UI.down = false; UI.act(b.dataset.a, b.dataset.x, b); } if (!e.target.closest('.q')) $('pop').style.display = 'none'; });
+    document.addEventListener('input', e => { if (e.target.dataset.a === 'num') UI.num[e.target.dataset.x] = e.target.value; });
     document.addEventListener('change', e => { const b = e.target.closest('[data-a]'); if (b && b.tagName === 'SELECT') b.blur(); if (b) UI.change(b.dataset.a, b.dataset.x, b); });
     document.addEventListener('pointerdown', e => { if (e.target.closest('main')) UI.down = true; });
     document.addEventListener('pointerup', () => setTimeout(() => UI.down = false, 30));

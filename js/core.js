@@ -36,7 +36,8 @@ function newState() {
     arts: ARTS, sk: { sword: 1, fire: 0, thunder: 0, shield: 0, rain: 0, art: 0 },
     gear: [], eq: -1, pups: [], pupOn: -1, formOn: null,
     pets: [], petOn: -1, disp: [], dis: [], petSeq: 1,
-    sect: { rank: 0, con: 0, tasks: [], day: '', tour: '', pay: '' },
+    sect: { rank: 0, con: 0, tasks: [], day: '', tour: '', pay: '', perm: { lib: 0, drill: 0 }, buy: { day: '', n: {} } },
+    formLv: { f_gather: 1, f_kill: 1, f_guard: 1 }, qiV: 1,
     mkt: { f: {}, pr: {}, t: 0 }, auc: { day: '', lots: [] },
     farm: { day: '', n: [0, 0, 0, 0, 0, 0, 0, 0, 0] }, depthMax: [0, 0, 0, 0, 0, 0, 0, 0, 0], bossWin: [0, 0, 0, 0, 0, 0, 0, 0, 0],
     stat: { kills: 0, boss: 0, giant: 0, craft: 0, reborn: 0, btFail: 0, harvest: 0, tourWin: 0, maxDepth: 0, trib: 0, auction: 0, play: 0, expGot: 0, lsGot: 0, lsSpent: 0 },
@@ -69,13 +70,16 @@ const F = {
   rootM: () => D.ROOTQ[S.root.q].m,
   bonusParts() {
     const t = D.TECH.find(x => x.id === S.main);
-    const gath = [0, .15, .25, .32][S.cave.gather] || 0;
+    const gath = F.form('f_gather');
     const p = {
       功法: t ? (S.tech[t.id] || 0) * t.per : 0, 洞府: (S.cave.lv - 1) * .05, 靈脈: S.cave.vein * .12, 聚靈陣: gath,
-      觀想: S.soul.id === 'ming' ? S.soul.lv * .04 : 0,
+      觀想: S.soul.id === 'ming' ? S.soul.lv * .04 : 0, 藏經閣: S.sect.perm.lib * .02,
     };
     return p;
   },
+  /* 陣法效果：lv 陣階（聚靈陣另看已佈座數） */
+  form(id, lv = S.formLv[id] || 1) { return id === 'f_gather' ? ([0, .15, .25, .32][S.cave.gather] || 0) * (1 + .15 * (lv - 1)) : id === 'f_kill' ? .25 * (1 + .25 * (lv - 1)) : .15 + .02 * (lv - 1); },
+  petKinds: () => new Set(S.pets.map(p => p.sp)).size,
   mult() {
     const p = F.bonusParts(); let sum = 0; for (const k in p) sum += p[k];
     let m = F.rootM() * (1 + U.soft(sum, 2)) * (1 + S.reb * .05);
@@ -87,8 +91,9 @@ const F = {
     const i = S.st, g = S.eq >= 0 ? S.gear[S.eq] : null, A = g ? D.ART[g.id] : null;
     const sp = g ? g.sp : 0;
     const gui = S.soul.id === 'gui' ? S.soul.lv : 0, hong = S.soul.id === 'hong' ? S.soul.lv : 0, ming = S.soul.id === 'ming' ? S.soul.lv : 0;
-    const atk = 10 * 1.27 ** i * (1 + (A ? A.atk * (1 + sp * .08) : 0)) * (1 + S.body * .04);
-    const hp = 120 * 1.27 ** i * (1 + S.body * .15) * (1 + gui * .06);
+    const k = (1 + F.petKinds() * .02) * (1 + S.sect.perm.drill * .02);
+    const atk = 10 * k * 1.27 ** i * (1 + (A ? A.atk * (1 + sp * .08) : 0)) * (1 + S.body * .04);
+    const hp = 120 * k * 1.27 ** i * (1 + S.body * .15) * (1 + gui * .06);
     const dr = Math.min(.6, S.body * .03 + (A ? A.def : 0));
     return { atk, hp, dr, crit: .08 + ming * .01, cdm: 1.6 + hong * .05, skm: 1 + hong * .07, shm: 1 + gui * .08, spirit: sp };
   },
@@ -141,7 +146,8 @@ function advance(dt, mode) { // mode: 'on' 線上打坐, 'bat' 戰鬥中, 'off' 
   if (S.soul.id) { S.soul.x += dt * .1; Sys.soulUp(); }
   if (S.eq >= 0) { const g = S.gear[S.eq]; g.sx = (g.sx || 0) + dt * .08; Sys.spiritUp(); }
   // 狀態
-  S.tox = Math.max(0, S.tox - dt / 60);
+  S.tox = U.cl(S.tox - dt / D.TOX.sec, 0, D.TOX.max);
+  if (S.opt.autoPill && S.exp < F.req(S.st) && S.tox + D.TOX.pill <= D.TOX.max && Inv.n(Sys.qiId())) Sys.eatQi(Sys.qiId(), 1, true);
   S.demon = Math.max(0, S.demon - dt / 180);
   S.injury = 0; // 負傷系統已取消
   S.opt.deeper = true; S.opt.stopNoPill = true; S.opt.afk = true; // 固定開啟，不再讓玩家勾選
@@ -199,6 +205,9 @@ const Save = {
 };
 function migrate(o) { // 補齊新欄位，舊檔永遠可讀
   const n = newState();
+  if (o.qiV === undefined && o.inv) { // 丹藥改制：舊的黃龍丹、金髓丸換成目前境界的修煉丹，舊丹毒清空
+    const a = o.inv.p_qi || 0, b = o.inv.p_qi2 || 0, id = D.QI[D.ST[U.cl(o.st | 0, 0, D.MAXST)].mi]; delete o.inv.p_qi; delete o.inv.p_qi2; if (a + b) o.inv[id] = a + b * 2; o.tox = 0;
+  }
   for (const k in n) if (o[k] === undefined) o[k] = n[k];
   for (const k of ['stat', 'opt', 'sect', 'cave', 'sk', 'arts']) for (const j in n[k]) if (o[k][j] === undefined) o[k][j] = n[k][j];
   o.st = U.cl(o.st | 0, 0, D.MAXST);

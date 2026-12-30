@@ -46,9 +46,8 @@ const Sim = {
       if (have >= 2 || (have >= 1 && G.now() - S._gate > 86400e3) || G.now() - S._gate > 4 * 86400e3) { Sys.tryMajor(have); if (!Sys.isMajorGate()) S._gate = 0; }
     }
     // 丹符
-    keep('p_heal', 15); keep('t_escape', 2); keep('p_qi', 6); keep('p_heal2', 6);
-    while (Inv.n('p_qi2') && S.tox < 40) Sys.eat('p_qi2');
-    while (Inv.n('p_qi') && S.tox < 40) Sys.eat('p_qi');
+    keep('p_heal', 15); keep('t_escape', 2); keep('p_heal2', 6);
+    { const q = Sys.qiId(); keep(q, 30); if (Inv.n('p_detox') && S.tox > 40) Sys.detox(Inv.n('p_detox')); Sys.eatQi(q, 20, true); }
     if (S.demon > 40) { keep('p_calm', 1); Sys.eat('p_calm'); }
     if (S.age > F.lifeMax() * .8) { keep('p_life', 1); if (Inv.n('p_life')) Sys.eat('p_life'); }
     if (Inv.n('p_wash') && S.root.q >= 3) { Sys.eat('p_wash'); if (Sys.pendingRoot) Sys.washAccept(Sys.pendingRoot.q < S.root.q); }
@@ -57,6 +56,7 @@ const Sim = {
     if (S.gear.length) { let bi = 0; S.gear.forEach((g, i) => { if (D.ART[g.id].g > D.ART[S.gear[bi].id].g) bi = i; }); S.eq = bi; }
     if (S.cave.gather < 3) { keep('f_gather', 1); Sys.placeGather(); }
     if (!Inv.n('f_kill')) keep('f_kill', 1); if (Inv.n('f_kill')) S.formOn = 'f_kill';
+    for (const id of ['f_gather', 'f_kill']) { const L = S.formLv[id]; if (S.cave.gather >= 3 && L < S.arts['陣'].lv) { keep(id, L + 1); if (Sys.formSpare(id) >= L) Sys.formUp(id); } }
     for (const id of ['q4', 'q3', 'q2', 'q1']) { if (S.pups.includes(id)) break; const i = D.RC.findIndex(r => r.o === id); if (Inv.has(D.RC[i].i) && D.RC[i].g <= S.arts['器'].lv + 1) { Sys.craft(i, 1); break; } }
     if (S.pups.length) { let bi = 0; S.pups.forEach((p, i) => { if (D.PUP[p].g > D.PUP[S.pups[bi]].g) bi = i; }); S.pupOn = bi; }
     // 洞府
@@ -77,6 +77,7 @@ const Sim = {
     S.sect.tasks.forEach((t, i) => Sys.taskDone(i));
     Sys.promote();
     const nb = D.MAJ[Math.min(8, F.mi() + 1)].pill; const si = Sys.sectShop.findIndex(x => x.id === nb); if (si >= 0 && Sys.isMajorGate() && Inv.n(nb) < 2) Sys.sectBuy(si);
+    for (const i of [0, 1, 2]) { const it = Sys.sectShop[i]; for (let k = 0; k < 5 && Sys.sectLeft(it) > 0 && S.sect.con > Sys.sectCost(it) * 1.5; k++) Sys.sectBuy(i); }
     // 靈獸
     if (S.pets.length && S.petOn < 0) S.petOn = S.pets[0].id;
     for (const p of S.pets) if (p.id !== S.petOn) Sys.dispatch(p, 4, Sys.unlockedReg());
@@ -94,7 +95,7 @@ const Sim = {
     G.sim = true; const t0 = new Date(); t0.setHours(8, 0, 0, 0); G.simNow = t0.getTime();
     let out;
     try {
-      S = newState(); S.root = { q: 4, el: ['金', '木', '水', '土'] }; S.last = G.now(); daily(); Sys.genTasks();
+      S = newState(); S.opt.autoPill = true; S.root = { q: 4, el: ['金', '木', '水', '土'] }; S.last = G.now(); daily(); Sys.genTasks();
       const marks = [1, 7, 30, 90, 180, 365].filter(d => d <= days), rows = [], reach = {};
       for (let day = 1; day <= days; day++) {
         for (let ses = 0; ses < 2; ses++) {

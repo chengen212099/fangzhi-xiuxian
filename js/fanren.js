@@ -149,11 +149,10 @@ const XT = (() => {
   };
   const huntGen = () => {
     const d = U.day(G.now()), h = S.fr.hunt; if (h && h.day === d) return h;
-    const top = Sys.unlockedReg(), list = [];
-    for (let i = 0; i < 3; i++) { const r = Math.max(0, top - i), kind = U.pick(D.REG[r].beasts), need = 25 + i * 10 + U.ri(0, 10); list.push({ r, kind, need, got: 0, done: 0 }); }
+    const r = Sys.huntReg(), list = D.REG[r].beasts.slice().sort(() => U.r() - .5).map((kind, i) => ({ r, kind, need: 25 + i * 10 + U.ri(0, 10), got: 0, done: 0 }));
     return (S.fr.hunt = { day: d, list });
   };
-  const huntRw = q => ({ ls: Math.round(45 * 1.35 ** q.r * q.need / 10), it: { ['c' + Math.min(9, q.r + 2)]: 2 }, con: 20 + q.r * 5 });
+  const huntRw = q => ({ ls: Math.round(45 * 1.35 ** q.r * q.need / 10), it: { ['c' + Math.min(9, q.r + 2)]: 2, p_detox: 1 }, con: 20 + q.r * 5 });
   const api = {
     foeOf, reward,
     climb() {
@@ -175,9 +174,9 @@ const XT = (() => {
       next();
     },
     hunt: huntGen,
-    onKill(B, f) {
-      if (!S.fr || S.st < HUNT_ST || !B || B.kind !== 'rt') return; const h = huntGen();
-      for (const q of h.list) if (!q.done && q.got < q.need && q.r === B.r && q.kind === f.kind) { q.got++; if (q.got === q.need && !G.sim) UI.toast('獵妖榜：' + D.BEAST[q.kind].n + ' 已達成'); }
+    onKill(r, kind) { // 同秘境看品種；更高階秘境的任何妖獸都算數
+      if (!S.fr || S.st < HUNT_ST) return; const h = huntGen();
+      for (const q of h.list) if (!q.done && q.got < q.need && (q.r < r || (q.r === r && q.kind === kind))) { q.got++; if (q.got === q.need && !G.sim) UI.toast('獵妖榜：' + D.BEAST[q.kind].n + ' 已達成'); }
     },
     claim(i) {
       const q = huntGen().list[i]; if (!q || q.done || q.got < q.need) return; q.done = 1; const rw = huntRw(q);
@@ -189,7 +188,7 @@ const XT = (() => {
       const tower = S.st < TOWER_ST ? `<div class="card" style="opacity:.6"><b>虛天殿</b><span class="mute">結丹之後開啟。</span></div>`
         : `<div class="card"><div class="hd"><b>虛天殿</b><span class="chip">最高第 ${t.best} 層</span></div><span class="mute">下一層：${U.esc(o.name)}（氣血 ${U.f(o.hp)}）。首次攻破得靈石 ${U.f(rw.ls)}、${Object.entries(rw.it).map(([k, n]) => D.IT[k].n + ' ×' + n).join('、')}。連勝會自動往上闖。</span>${UI.btn('xtClimb', '', '闖殿', 'gold sm', Bat.active())}</div>`;
       let hunt = `<div class="card" style="opacity:.6"><b>亂星海獵妖榜</b><span class="mute">築基之後開啟。</span></div>`;
-      if (S.st >= HUNT_ST) { const h = huntGen(); hunt = `<div class="card"><div class="hd"><b>亂星海獵妖榜</b><span class="mute">每日刷新</span></div>${h.list.map((q, i) => { const rw = huntRw(q); return `<div class="row" style="justify-content:space-between;gap:6px;margin:4px 0"><span>${D.REG[q.r].n}・${D.BEAST[q.kind].n} <b>${Math.min(q.got, q.need)}/${q.need}</b><br><span class="mute" style="font-size:12px">靈石 ${U.f(rw.ls)}、${D.IT['c' + Math.min(9, q.r + 2)].n} ×2、貢獻 ${rw.con}</span></span>${q.done ? '<span class="mute">已交付</span>' : UI.btn('huntClaim', i, '交付', 'sm', q.got < q.need)}</div>`; }).join('')}</div>`; }
+      if (S.st >= HUNT_ST) { const h = huntGen(); hunt = `<div class="card"><div class="hd"><b>亂星海獵妖榜</b><span class="mute">每日刷新</span></div><span class="mute">懸賞都在你掛機的秘境，離線斬妖也計入；到更高階的秘境斬任何妖獸同樣算數。</span>${h.list.map((q, i) => { const rw = huntRw(q); return `<div class="row" style="justify-content:space-between;gap:6px;margin:4px 0"><span>${D.REG[q.r].n}・${D.BEAST[q.kind].n} <b>${Math.min(q.got, q.need)}/${q.need}</b><br><span class="mute" style="font-size:12px">靈石 ${U.f(rw.ls)}、${D.IT['c' + Math.min(9, q.r + 2)].n} ×2、化毒丹 ×1、貢獻 ${rw.con}</span></span>${q.done ? '<span class="mute">已交付</span>' : UI.btn('huntClaim', i, '交付', 'sm', q.got < q.need)}</div>`; }).join('')}</div>`; }
       return `<h2>虛天殿・獵妖榜 ${UI.q('xt')}</h2><div class="grid">${tower}${hunt}</div>`;
     },
     /* 新手引導 */
@@ -213,7 +212,7 @@ const XT = (() => {
   };
   return api;
 })();
-D.HELP.xt = '虛天殿：結丹後開啟的爬塔。每層是一場回合戰，敵人強度固定逐層提升，連勝會自動往上闖，敗了就停下。首次攻破某層才有獎勵；每 5 層多給妖丹，每 10 層是守殿傀儡，攻破可得下一境界的破境丹。\n亂星海獵妖榜：築基後開啟，每日三張懸賞，指定在某處秘境擊殺某種妖獸，達標後交付領取靈石、妖丹與宗門貢獻。';
+D.HELP.xt = '虛天殿：結丹後開啟的爬塔。每層是一場回合戰，敵人強度固定逐層提升，連勝會自動往上闖，敗了就停下。首次攻破某層才有獎勵；每 5 層多給妖丹，每 10 層是守殿傀儡，攻破可得下一境界的破境丹。\n亂星海獵妖榜：築基後開啟，每日三張懸賞，都是你目前掛機秘境裡的妖獸，離線斬妖也計入；換到更高階的秘境，斬任何妖獸都算數。達標後交付領取靈石、妖丹、化毒丹與宗門貢獻。';
 D.ACH.push(['虛天殿', '攻破虛天殿第 10 層', () => S.fr && S.fr.tower && S.fr.tower.best >= 10], ['殿頂', '攻破虛天殿第 50 層', () => S.fr && S.fr.tower && S.fr.tower.best >= 50]);
 {
   const pr = UI.P.realm; UI.P.realm = () => XT.realmCard() + pr();
@@ -225,7 +224,7 @@ D.ACH.push(['虛天殿', '攻破虛天殿第 10 層', () => S.fr && S.fr.tower &
     if (a === 'guideOff') { S.guideOff = 1; UI.render(); return; }
     return act.call(UI, a, x, el);
   };
-  const kill = Bat.kill; Bat.kill = function (B, f) { const was = f.dead; kill.call(this, B, f); if (!was && f.dead) XT.onKill(B, f); };
+  const kl = Sys.killLoot; Sys.killLoot = function (r, d, elite, kind, bag) { const o = kl.call(Sys, r, d, elite, kind, bag); XT.onKill(r, kind); return o; }; // 離線斬妖同樣計入
 }
 /* 平衡模擬：每天闖一次虛天殿（以回合數估勝負）、交付全部獵妖榜（取上限，偏樂觀） */
 {
@@ -421,7 +420,7 @@ const DG = (() => {
     { k: 'hunt', n: '交付獵妖榜', need: () => 1, ok: () => S.st >= 13 },
     { k: 'tower', n: '闖虛天殿', need: () => 1, ok: () => S.st >= 17 },
   ];
-  const rw = () => { const r = Sys.unlockedReg(); return { ls: Math.round(40 * 1.33 ** r), it: { ['c' + Math.min(9, r + 1)]: 1 } }; };
+  const rw = () => { const r = Sys.unlockedReg(); return { ls: Math.round(40 * 1.33 ** r), it: { ['c' + Math.min(9, r + 1)]: 1, p_detox: 1 } }; };
   const bonus = () => { const r = Sys.unlockedReg(); return { ins: 15 * (r + 1), it: { ['c' + Math.min(9, r + 2)]: 1, ['h' + Math.min(9, r + 1)]: 1 } }; };
   const get = () => {
     if (!S.fr) return null; const d = U.day(G.now()); let g = S.fr.daily;

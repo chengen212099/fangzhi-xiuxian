@@ -99,7 +99,7 @@ const Bat = {
     const h = B.h; if (B.over) return;
     if (h.inv > 0) return; // 羅煙步：短暫無敵
     if (src && src.giant) d = Math.min(d, h.max * .3); // 單擊上限：巨獸亦不秒殺
-    d *= (1 - B.st.dr) * (S.formOn === 'f_guard' ? .85 : 1) * (B.ptr === 'boar' ? .9 : 1);
+    d *= (1 - B.st.dr) * (S.formOn === 'f_guard' ? 1 - F.form('f_guard') : 1) * (B.ptr === 'boar' ? .9 : 1);
     if (h.sh > 0) { const a = Math.min(h.sh, d); h.sh -= a; d -= a; if (a > 0) this.txt(h.x, h.y - 70, '護', '#c9a45a'); }
     if (d <= 0) return;
     h.hp -= d; h.last = B.t; h.mode = 'hurt'; h.a = 0; this.cam.shake = Math.min(1, this.cam.shake + d / h.max * 4); this.cam.red = Math.min(1, this.cam.red + d / h.max * 5);
@@ -191,7 +191,7 @@ const Bat = {
       }
       if (mx || my) { h.x += mx * spd * dt; h.y += my * spd * dt; if (h.mode !== 'atk' && h.mode !== 'hurt') h.mode = 'walk'; } else if (h.mode === 'walk') h.mode = 'idle'; }
     // 陣法
-    if (S.formOn === 'f_kill') { B.fk = (B.fk || 0) - dt; if (B.fk <= 0) { B.fk = 1; for (const f of B.foes) if (!f.dead && Math.hypot(f.x - h.x, (f.y - h.y)) < 160) this.hitFoe(B, f, B.st.atk * .25); } }
+    if (S.formOn === 'f_kill') { B.fk = (B.fk || 0) - dt; if (B.fk <= 0) { B.fk = 1; for (const f of B.foes) if (!f.dead && Math.hypot(f.x - h.x, (f.y - h.y)) < 160) this.hitFoe(B, f, B.st.atk * F.form('f_kill')); } }
     // 妖獸
     for (const f of B.foes) {
       if (f.dead) { f.dt += dt; continue; }
