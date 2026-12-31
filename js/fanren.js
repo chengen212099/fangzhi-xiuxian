@@ -49,7 +49,7 @@ const FR = (() => {
       const f = ensure(), nd = api.nextDrop();
       const growing = S.plots.map((p, i) => p.sd && (G.now() - p.t0) / 1000 < p.dur ? `<button class="sm" data-a="ztRipen" data-x="${i}" ${f.drops ? '' : 'disabled'}>催熟藥田 ${i + 1}</button>` : '').join('');
       const ages = [1, 2, 3, 4, 5, 6, 7, 8].filter(g => Inv.n('h' + g) >= 3).map(g => `<button class="sm" data-a="ztAge" data-x="${g}" ${f.drops ? '' : 'disabled'}>3 ${D.IT['h' + g].n} → 1 ${D.IT['h' + (g + 1)].n}</button>`).join('');
-      return `<h2>掌天瓶 ${UI.q('zt')}</h2><div class="card"><div class="hd"><b>綠液 ${'●'.repeat(f.drops)}${'○'.repeat(DROP_MAX - f.drops)}</b><span class="mute">${nd ? U.t(nd) + ' 後凝出下一滴' : '瓶已滿'}</span></div>
+      return `<h2>掌天瓶 ${UI.q('zt')}</h2><div class="card"><div class="hd"><b>${UI.img('zt')}綠液 ${'●'.repeat(f.drops)}${'○'.repeat(DROP_MAX - f.drops)}</b><span class="mute">${nd ? U.t(nd) + ' 後凝出下一滴' : '瓶已滿'}</span></div>
         <span class="mute">一滴綠液可讓一塊藥田立刻成熟，或把三株靈草催生成一株高一品的老藥。</span>
         <div class="row" style="flex-wrap:wrap;gap:6px;margin-top:6px">${growing || ''}${ages || ''}${growing || ages ? '' : '<span class="mute">目前沒有生長中的藥田，也沒有成組的靈草。</span>'}</div></div>`;
     },
@@ -58,7 +58,7 @@ const FR = (() => {
       if (!b) return `<h2>噬金蟲 ${UI.q('bug')}</h2><div class="card" style="opacity:.6"><b>？？？</b><span class="mute">築基之後，或許會有奇遇。</span></div>`;
       const c = evoCost(b.lv), full = b.n >= cap(b);
       const ores = Object.keys(ORE_FOOD).filter(id => Inv.n(id) > 0).map(id => `<button class="sm" data-a="bugFeed" data-x="${id}" ${full ? 'disabled' : ''}>餵${D.IT[id].n}（${Inv.n(id)}）+${ORE_FOOD[id]}</button>`).join('');
-      return `<h2>噬金蟲 ${UI.q('bug')}</h2><div class="card"><div class="hd"><b>${D.PIN[b.lv - 1]}噬金蟲群</b><span class="chip">${b.n} / ${cap(b)} 隻</span></div>
+      return `<h2>噬金蟲 ${UI.q('bug')}</h2><div class="card"><div class="hd"><b>${UI.img('bug')}${D.PIN[b.lv - 1]}噬金蟲群</b><span class="chip">${b.n} / ${cap(b)} 隻</span></div>
         <div class="prog" style="width:100%"><i style="width:${b.n / cap(b) * 100}%;background:linear-gradient(90deg,#b8862a,#f4cd6e)"></i></div>
         <span class="mute">戰鬥中自動撲咬妖獸，每秒約 ${U.f(bugDps())} 傷害。以礦石餵養繁衍；蟲群滿額後可蛻變升品。</span>
         <div class="row" style="flex-wrap:wrap;gap:6px;margin-top:6px">${ores || '<span class="mute">行囊裡沒有礦石。</span>'}</div>

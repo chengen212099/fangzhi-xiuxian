@@ -17,11 +17,12 @@ const ASSETS = {
   p_pine: 'img/p_pine.webp', p_rock: 'img/p_rock.webp', p_grass: 'img/p_grass.webp',
   p_dead: 'img/p_dead.webp', p_reed: 'img/p_reed.webp', p_snowpine: 'img/p_snowpine.webp', p_ice: 'img/p_ice.webp', p_vent: 'img/p_vent.webp',
   p_pillar: 'img/p_pillar.webp', p_crystal: 'img/p_crystal.webp', p_sword: 'img/p_sword.webp', p_bones: 'img/p_bones.webp',
+  sky0: 'img/sky0.webp',
   reg5: 'img/reg5.webp', reg6: 'img/reg6.webp', reg7: 'img/reg7.webp', reg8: 'img/reg8.webp',
 };
 window.ASSETS = ASSETS;
 /* 彩繪圖示：img/i/<編號>.webp；有登記的用彩繪，其餘沿用程序繪製 */
-Art.ICO = new Set('h1 h2 h3 h4 h5 h6 h7 h8 h9'.split(' '));
+Art.ICO = new Set('a1 a2 a3 a4 a5 a6 a7 a8 blood bone bp1 bp2 bp3 bp4 bp5 bp6 bp7 bp8 bug c1 c2 c3 c4 c5 c6 c7 c8 c9 egg f_gather f_guard f_kill h1 h2 h3 h4 h5 h6 h7 h8 h9 jade ls o1 o2 o3 o4 o5 p_body p_calm p_detox p_heal p_heal2 p_life p_qi p_qi2 p_qi3 p_qi4 p_qi5 p_qi6 p_qi7 p_qi8 p_qi9 p_wash paper q1 q2 q3 q4 s1 s2 s3 s4 s5 s6 s7 s8 s9 sk_art sk_blink sk_eye sk_fire sk_luo sk_rain sk_shield sk_sword sk_thunder so_gui so_hong so_ming t_escape t_fire t_guard t_thunder tech token wood zt'.split(' '));
 Art.ico = id => Art.ICO.has(id) ? 'img/i/' + id + '.webp' : '';
 { const i0 = Art.icon; Art.icon = function (id) { return Art.ico(id) || i0.call(Art, id); }; }
 Art.pics = {};
