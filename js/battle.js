@@ -555,7 +555,11 @@ const Bat = {
     // 雙手與劍（第一人稱）
     const sway = Math.sin(t * 2) * 4 + (h.mode === 'walk' ? Math.sin(t * 9) * 6 : 0), atk = h.mode === 'atk' ? Math.sin(Math.min(1, h.a) * Math.PI) : 0;
     const hands = Art.pic('fp_hands');
-    if (hands) { const w = Math.min(W * .8, H * 1.1), hh = w * hands.height / hands.width; g.drawImage(hands, W / 2 - w / 2, H - hh * .96 + Math.abs(sway) - atk * H * .05, w, hh); }
+    if (hands) { // 左手、飛劍、右手分開畫：袖口貼齊畫面兩側，出招時飛劍前刺
+      const iw = hands.width, ih = hands.height, k = Math.min(W, H * 1.25) / iw, a = iw * .42, b = iw * .58, y = H - ih * k + 34 * k + 8 + sway, o = 62 * k, lift = W < 480 ? H * .3 : 0, up = atk * H * .06;
+      g.drawImage(hands, 0, 0, a, ih, -o, y, a * k, ih * k);
+      g.drawImage(hands, b, 0, iw - b, ih, W + o - (iw - b) * k - atk * W * .03, y - up * .5, (iw - b) * k, ih * k);
+      const z = 1 - atk * .25, sw = (b - a) * k * z; g.drawImage(hands, a, 0, b - a, ih, W / 2 - sw / 2, y - ih * k * .12 + Math.sin(t * 2.6) * 5 - lift - atk * H * .2, sw, ih * k * z); }
     else {
     g.save(); g.translate(W * .82 - atk * W * .08, H * 1.02 + sway - atk * 40); g.rotate(-.5 - atk * .4);
     g.fillStyle = '#4f6266'; g.beginPath(); g.ellipse(0, 40, W * .08, H * .16, .2, 0, 7); g.fill();

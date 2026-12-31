@@ -17,7 +17,7 @@ const ASSETS = {
   p_pine: 'img/p_pine.webp', p_rock: 'img/p_rock.webp', p_grass: 'img/p_grass.webp',
   p_dead: 'img/p_dead.webp', p_reed: 'img/p_reed.webp', p_snowpine: 'img/p_snowpine.webp', p_ice: 'img/p_ice.webp', p_vent: 'img/p_vent.webp',
   p_pillar: 'img/p_pillar.webp', p_crystal: 'img/p_crystal.webp', p_sword: 'img/p_sword.webp', p_bones: 'img/p_bones.webp',
-  sky0: 'img/sky0.webp',
+  sky0: 'img/sky0.webp', sky1: 'img/sky1.webp', sky2: 'img/sky2.webp', fp_hands: 'img/fp_hands.webp',
   reg5: 'img/reg5.webp', reg6: 'img/reg6.webp', reg7: 'img/reg7.webp', reg8: 'img/reg8.webp',
 };
 window.ASSETS = ASSETS;
@@ -37,6 +37,7 @@ Art.pic = k => { const u = ASSETS[k]; if (!u) return null; let p = Art.pics[k]; 
     g.fillStyle = R.sky[1]; g.fillRect(0, 0, W, hz + 2);
     g.save(); g.beginPath(); g.rect(0, 0, W, hz + 2); g.clip();
     for (let x = i * w - off; x < W; x += w, i++) { g.save(); if (i & 1) { g.translate(x + w, 0); g.scale(-1, 1); } else g.translate(x, 0); g.drawImage(im, 0, 0, w + 1, h); g.restore(); }
+    const mist = g.createLinearGradient(0, hz * .74, 0, hz); mist.addColorStop(0, Art.rgba(R.sky[1], 0)); mist.addColorStop(1, Art.rgba(R.sky[1], 1)); g.fillStyle = mist; g.fillRect(0, hz * .74, W, hz * .26 + 2);
     g.restore();
   };
   /* 戰鬥主角：彩繪立繪＋程序動作（位移、傾斜、呼吸、揮斬弧光） */
